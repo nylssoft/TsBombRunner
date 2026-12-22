@@ -1,0 +1,38 @@
+body {
+    min-height: 100vh;
+}
+
+.eyebrow {
+    color: #b8a9ff;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.game-layout {
+    display: flex;
+    align-items: flex-start;
+    flex-wrap: wrap;
+    gap: 1.5rem;
+}
+
+.game-layout section {
+    flex: 1 1 500px;
+    max-width: 640px;
+    min-width: 0;
+}
+
+#playground {
+    display: block;
+    width: 100%;
+    height: auto;
+    border: 8px solid #6c5eb5;
+    background: #17133b;
+    image-rendering: pixelated;
+}
+
+.game-info {
+    flex: 1 1 200px;
+    max-width: 300px;
+    color: #c9c8d8;
+}
