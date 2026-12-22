@@ -1,29 +1,42 @@
 <!doctype html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#111026">
+    <meta name="theme-color" content="#191b1d">
+    <link rel="icon" href="data:,">
     <title>Bomb Runner</title>
     <script type="module" src="./Game.ts"></script>
 </head>
-<body class="bg-black text-body">
-    <main class="container py-4">
-        <header class="mb-4">
-            <p class="eyebrow mb-1">A browser game in the making</p>
-            <h1 class="h2 mb-0">Bomb Runner</h1>
+<body>
+    <main class="game-shell">
+        <header class="topbar">
+            <div class="brand">
+                <span class="brand-mark">BR</span>
+                <div class="brand-text">
+                    <h1>Bomb Runner</h1>
+                    <p class="credits">1986 &middot; N. Stockfleth / M. Kannenberg</p>
+                </div>
+            </div>
+            <div class="toolbar">
+                <span id="status" class="status" aria-live="polite">LOADING</span>
+                <button id="mute" class="tool-button" type="button" title="Mute" aria-label="Mute"><i data-lucide="volume-2"></i></button>
+                <button id="pause" class="tool-button" type="button" title="Pause" aria-label="Pause"><i data-lucide="pause"></i></button>
+                <button id="restart" class="tool-button" type="button" title="Restart" aria-label="Restart"><i data-lucide="rotate-ccw"></i></button>
+            </div>
         </header>
-        <div class="game-layout">
-            <section aria-label="Game screen">
-                <canvas id="playground" width="640" height="400" aria-label="Bomb Runner game screen">
-                    Your browser does not support canvas.
-                </canvas>
+        <div class="game-content">
+            <section class="game-area" aria-label="Bomb Runner game">
+                <canvas id="playground" width="320" height="200" aria-label="Bomb Runner game screen"></canvas>
             </section>
-            <aside class="game-info">
-                <h2 class="h5">Getting started</h2>
-                <p>This is the starting screen for the TypeScript game. Gameplay and controls will be added next.</p>
-                <span class="badge text-bg-secondary">In development</span>
-            </aside>
+            <div class="touch-controls" aria-label="Game controls">
+                <div class="direction-controls">
+                    <button type="button" data-action="left" title="Left" aria-label="Left"><i data-lucide="arrow-left"></i></button>
+                    <button type="button" data-action="up" title="Up" aria-label="Up"><i data-lucide="arrow-up"></i></button>
+                    <button type="button" data-action="right" title="Right" aria-label="Right"><i data-lucide="arrow-right"></i></button>
+                </div>
+                <button type="button" class="fire-button" data-action="fire" title="Fire" aria-label="Fire"><i data-lucide="circle-dot"></i></button>
+            </div>
         </div>
     </main>
 </body>

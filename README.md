@@ -1,20 +1,53 @@
-# TsBombRunner
+# Bomb Runner
 
-A browser-game starting point for a TypeScript conversion of Bomb Runner, using the same TypeScript, Vite, Bootstrap, and canvas-based approach as TsTetrisArcade. The game screen is a placeholder; gameplay and controls have not been implemented.
+A playable, work-in-progress TypeScript browser port of the Commodore 64 game by Niels Stockfleth and Mark Kannenberg, published in *Happy Computer* in January 1988.
 
-## Original listing
+The port uses recovered level layouts and artwork, plus SID sound effects recorded in VICE. Collect the bombs, avoid enemies, and use bonus items as you progress through 16 levels.
 
-`bomb-runner-packed-unverified.hex.txt` and `bomb-runner-packed-unverified.bin` contain the same 6,104 bytes transcribed from the magazine listing. The binary has no load-address header; load it at `$0801`. The listing includes a BASIC loader, a 6502 unpacker beginning at `$080E`, and packed data, not just 6502 instructions.
+## Play locally
 
-All rows match their printed MSE checksums, but that does not prove they are correct. In particular, 64 rows contain proposed OCR corrections that still need visual review; see `bomb-runner-checksum-review.txt`. Do not treat either file as a verified copy of the original program.
-
-## Development
-
-Use Node.js 24.
+Install Node.js 24, then run:
 
 ```sh
 npm ci
 npm start
 ```
 
-Open the address printed by Vite (normally `http://localhost:8080`). Run `npm run typecheck` to check the TypeScript or `npm run build` to generate the static site in `dist`. The build uses relative asset paths so it can also be hosted under a subpath.
+Open the address printed by Vite, normally `http://localhost:8080`.
+
+## Controls
+
+| Action | Keyboard |
+| --- | --- |
+| Start / fire / jump | Space or Enter |
+| Move left or right | Left / Right arrows or `A` / `D` |
+| Higher jump | Hold Up or `W` while firing |
+| Pause / resume | Escape |
+
+On-screen buttons provide touch controls, mute, pause, and restart. The high score is stored locally in the browser when storage is available.
+
+## Development
+
+```sh
+npm test              # Recovered-data and VICE-trace regression tests
+npm run typecheck     # TypeScript checks
+npm run build         # Production site in dist/
+```
+
+The build uses relative asset paths and can be hosted under a subpath. The browser game and tests use the recovered [C64 memory image](analysis/bomb-runner-relocated-memory-unverified.bin); the recorded sound assets are in `src/`.
+
+## Original game and fidelity
+
+The C64 program was recovered from the magazine's packed machine-code listing. The transcription, checksum review, extractor, and generated binaries are in [analysis/](analysis/). The [C64 PRG](analysis/bomb-runner-unpacked-unverified.prg) can be run in VICE. The locally supplied magazine PDF is ignored by Git.
+
+The port is not yet a verified exact reproduction. Selected movement, robot, and scoring behavior has been checked against VICE, but enemy behavior, randomness, timing, collisions, sound timing, and later gameplay still need comparison. The transcription also remains unverified: 62 OCR-suggested rows need visual review.
+
+See [DEVELOPMENT.md](DEVELOPMENT.md) for the recovery history, verification details, and links to the original-game artifacts.
+
+To regenerate those artifacts, install `py65` 1.2.0 in a Python environment and run `python3 analysis/unpack_bomb_runner.py`. It checks both unpacking stages, relocation, and the structure of all 16 levels; it does not verify the whole game.
+
+## License
+
+This project is licensed under [GPL-3.0-only](LICENSE).
+
+The Press Start 2P font is licensed separately under the [SIL Open Font License 1.1](src/public/press-start-2p-OFL.txt).

@@ -1,7 +1,7 @@
 BOMB RUNNER - MSE CHECKSUM REVIEW (NOT A VERIFIED TRANSCRIPTION)
 
 Re-recognized from PDF pages 40, 42, 45 using a character classifier
-Counts: MATCH=690, VISUAL=9, SUGGESTED=64, AMBIGUOUS=0, UNRESOLVED=0
+Counts: MATCH=690, VISUAL=11, SUGGESTED=62, AMBIGUOUS=0, UNRESOLVED=0
 trained on the expected printed addresses. Addresses are reconstructed
 sequentially from the listing, not independently verified by OCR.
 Each row shows eight data bytes, then the printed checksum after '|'.
@@ -565,9 +565,10 @@ for changed rows. Scores represent relative image mismatch, not probability.
 1729: 26 4b 3a f7 84 27 ca b9 | a2  MATCH
 1731: ae 1e ab 36 5c 84 a3 3d | 93  MATCH
 1739: b4 e7 01 4d a0 8b 9a 40 | 1c  MATCH
-1741: f7 94 96 05 ad 85 01 73 | bb  SUGGESTED
+1741: f7 94 96 05 ad 65 01 73 | ba  VISUAL
       initial: f7 94 96 05 ad 65 01 73 | bb  calculated=ba
-      candidate (4.92): f7 94 96 05 ad 85 01 73 | bb
+      prior candidate (4.92): f7 94 96 05 ad 85 01 73 | bb
+      PDF scan confirms byte $1746 is 65 and the printed checksum is ba.
 1749: 1b 04 dc ea ac 85 24 89 | 95  MATCH
 1751: 2c 1a 1a bd 3a eb d8 5c | e8  MATCH
 1759: 88 dd 6b 1e dd 3c 3a bb | 8f  MATCH
@@ -911,10 +912,11 @@ for changed rows. Scores represent relative image mismatch, not probability.
 1f79: 35 55 e6 5b a3 e6 e6 14 | b3  MATCH
 1f81: 77 4e d3 93 74 45 27 f0 | 77  MATCH
 1f89: b3 01 c7 56 84 24 20 49 | f6  MATCH
-1f91: 05 c9 81 5c 0f ce 79 70 | 95  SUGGESTED
+1f91: c5 c9 81 5e 0f ce 79 70 | 95  VISUAL
       initial: c5 c9 81 5c 0f ce 79 70 | 95  calculated=55
-      candidate (0.80): 05 c9 81 5c 0f ce 79 70 | 95
-      candidate (3.52): c5 c9 81 5e 0f ce 79 70 | 95
+      prior candidate (0.80): 05 c9 81 5c 0f ce 79 70 | 95
+      scan-backed candidate (3.52): c5 c9 81 5e 0f ce 79 70 | 95
+      PDF scan confirms $1f91 is c5 and $1f94 is 5e; both alternatives match the checksum.
 1f99: 97 34 3d d2 74 d9 20 e7 | 5a  MATCH
 1fa1: 06 5d 3a e8 d1 4d 97 6f | c6  MATCH
 1fa9: 72 7c b8 eb a7 db dc 5f | 90  MATCH

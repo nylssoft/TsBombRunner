@@ -2,16 +2,21 @@
   "name": "ts-bomb-runner",
   "version": "0.1.0",
   "private": true,
+  "license": "GPL-3.0-only",
   "description": "A TypeScript browser game inspired by Bomb Runner",
   "scripts": {
     "start": "vite",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
     "build": "npm run typecheck && vite build"
   },
   "dependencies": {
-    "bootstrap": "^5.3.7"
+    "@fontsource/press-start-2p": "^5.3.1",
+    "bootstrap": "^5.3.7",
+    "lucide": "^1.95.0"
   },
   "devDependencies": {
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
     "vite": "^7.0.6"
   }
