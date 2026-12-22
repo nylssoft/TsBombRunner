@@ -8,7 +8,7 @@ import { GameRenderer } from "../src/renderer";
 const memory = readFileSync("analysis/bomb-runner-relocated-memory-unverified.bin");
 const neutral: InputState = { left: false, right: false, up: false, fire: false };
 
-function renderPixels(game: GameEngine, time = 0): string[] {
+function renderPixels(game: GameEngine, time = 0, attractElapsed = 0): string[] {
     const pixels = Array<string>(320 * 200).fill("#000000");
     const context = {
         fillStyle: "",
@@ -22,7 +22,7 @@ function renderPixels(game: GameEngine, time = 0): string[] {
         fillText() {},
     };
     const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
-    new GameRenderer(canvas, memory).draw(game, time, false);
+    new GameRenderer(canvas, memory).draw(game, time, false, [], undefined, attractElapsed);
     return pixels;
 }
 
@@ -36,6 +36,21 @@ function assertMulticolorGlyph(pixels: string[], address: number, tileX: number,
             assert.equal(actual, palette[value], `tile ${tileX},${tileY}, pixel ${column},${row}`);
         }
     }
+}
+
+function spriteOverlap(sprite: number, dx: number, dy: number): number {
+    const playerMask = decodeSprite(memory, 0, true);
+    const actorMask = decodeSprite(memory, sprite - 0x20, sprite !== 0x25);
+    let overlap = 0;
+    for (let y = 0; y < 16; y++) {
+        for (let x = 0; x < 16; x++) {
+            const actorX = x - dx;
+            const actorY = y - dy;
+            if (actorX >= 0 && actorX < 16 && actorY >= 0 && actorY < 16
+                && playerMask[y * 16 + x] && actorMask[actorY * 16 + actorX]) overlap++;
+        }
+    }
+    return overlap;
 }
 
 test("all original levels retain their 25 bombs", () => {
@@ -78,6 +93,35 @@ test("game labels use the pixel font at native canvas size", () => {
     assert.ok(calls.every((call) => call.font === '8px "Press Start 2P"'));
 });
 
+test("title and game-over screens alternate with the high-score table", () => {
+    const calls: string[] = [];
+    const context = {
+        fillStyle: "",
+        fillRect() {},
+        fillText(text: string) { calls.push(text); },
+    };
+    const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
+    const game = new GameEngine(memory);
+    const renderer = new GameRenderer(canvas, memory);
+    const scores = [{ initials: "ABC", score: 1234 }];
+    for (const status of ["title", "gameover"] as const) {
+        game.status = status;
+        for (const [elapsed, showScores] of [[0, false], [10239, false], [10240, true], [20479, true], [20480, false]] as const) {
+            calls.length = 0;
+            renderer.draw(game, 0, false, scores, undefined, elapsed);
+            assert.equal(calls.includes("01 ABC 0001234"), showScores, `${status} at ${elapsed}ms`);
+            assert.equal(calls.includes("BOMB RUNNER"), !showScores, `${status} at ${elapsed}ms`);
+            assert.ok(calls.includes(status === "title" ? "PRESS FIRE TO START" : "PRESS FIRE TO PLAY"));
+        }
+    }
+
+    calls.length = 0;
+    renderer.draw(game, 0, false, scores, { initials: ["A", "A", "A"], score: 2000, cursor: 0 }, 0);
+    assert.ok(calls.includes("01 ABC 0001234"));
+    assert.ok(calls.includes("NEW SCORE 0002000"));
+    assert.ok(!calls.includes("PRESS FIRE TO PLAY"));
+});
+
 test("platforms render the original C64 character pixels", () => {
     const fills: { x: number; y: number; width: number; height: number; color: string }[] = [];
     const context = {
@@ -118,6 +162,30 @@ test("the border uses all eight original multicolor characters", () => {
         [0, 24, 0xa7], [1, 24, 0xa3], [29, 24, 0xa8],
     ]) {
         assertMulticolorGlyph(pixels, 0x1cd7 + (code - 0xa0) * 8, tileX, tileY, "#2e2c9b");
+    }
+});
+
+test("the title overlay does not cover the left border", () => {
+    const game = new GameEngine(memory);
+    const pixels = renderPixels(game);
+    assert.equal(pixels[30 * 320 + 6], "#ffffff");
+});
+
+test("title and high-score screens retain the decorative bombs", () => {
+    const game = new GameEngine(memory);
+    for (const status of ["title", "gameover"] as const) {
+        game.status = status;
+        for (const elapsed of [0, 10240]) {
+            const pixels = renderPixels(game, 0, elapsed);
+            for (const [x, y] of [[9, 1], [1, 6], [27, 6], [9, 22], [14, 17]]) {
+                for (const [address, dx, dy] of [
+                    [0x1caf, 0, 0], [0x1cb7, 1, 0],
+                    [0x1cbf, 0, 1], [0x1cc7, 1, 1],
+                ]) {
+                    assertMulticolorGlyph(pixels, address, x + dx, y + dy, "#813338");
+                }
+            }
+        }
     }
 });
 
@@ -228,6 +296,192 @@ test("sprite collisions reduce lives and preserve collected bombs", () => {
     assert.equal(game.player.x, 0x88);
     assert.equal(game.player.y, 0xe2);
     assert.equal(game.collected[0], true);
+});
+
+test("damaging enemy collisions ignore up to fifteen overlapping pixels", () => {
+    for (const [index, sprite, dx, dy, pixels] of [
+        [0, 0x27, -9, -12, 1],
+        [0, 0x27, -5, -11, 5],
+        [0, 0x27, -8, -11, 6],
+        [0, 0x27, -7, -8, 15],
+        [0, 0x27, -6, -8, 16],
+        [1, 0x2c, -9, -14, 1],
+        [1, 0x2c, -5, -14, 5],
+        [1, 0x2c, -4, -14, 6],
+        [1, 0x2c, -11, -6, 15],
+        [1, 0x2c, -6, -11, 16],
+    ]) {
+        assert.equal(spriteOverlap(sprite, dx, dy), pixels);
+        const game = new GameEngine(memory);
+        game.start();
+        for (const actor of game.actors) actor.visible = false;
+        const enemy = game.actors[index];
+        enemy.visible = true;
+        enemy.x = game.player.x + dx;
+        enemy.y = game.player.y + dy;
+        enemy.delay = 2;
+        game.step(neutral);
+        assert.equal(game.lives, pixels < 16 ? 3 : 2, `sprite ${sprite.toString(16)}, overlap ${pixels}`);
+        assert.deepEqual(game.takeSounds(), pixels < 16 ? [] : ["death"]);
+    }
+});
+
+test("a one-pixel overlap still collects power and bonus items", () => {
+    for (const [index, dx, dy] of [[5, -6, -14], [6, -5, -14]]) {
+        const game = new GameEngine(memory);
+        game.start();
+        for (const actor of game.actors) actor.visible = false;
+        const item = game.actors[index];
+        assert.equal(spriteOverlap(item.sprite, dx, dy), 1);
+        item.visible = true;
+        item.x = game.player.x + dx;
+        item.y = game.player.y + dy;
+        item.delay = 2;
+        game.step(neutral);
+        assert.equal(item.visible, false);
+        assert.deepEqual(game.takeSounds(), ["power"]);
+    }
+});
+
+test("a one-pixel overlap still eats a frightened enemy", () => {
+    const game = new GameEngine(memory);
+    game.start();
+    for (const actor of game.actors) actor.visible = false;
+    const power = game.actors[5];
+    power.visible = true;
+    power.x = game.player.x;
+    power.y = game.player.y;
+    power.delay = 2;
+    game.step(neutral);
+    game.takeSounds();
+    const eagle = game.actors[0];
+    assert.equal(spriteOverlap(0x2b, -5, -12), 1);
+    eagle.visible = true;
+    eagle.x = game.player.x - 5;
+    eagle.y = game.player.y - 12;
+    game.step(neutral);
+    assert.equal(game.lives, 3);
+    assert.equal(eagle.visible, false);
+    assert.equal(game.score, 400);
+    assert.deepEqual(game.takeSounds(), ["eat"]);
+});
+
+test("a newly spawned skull sprite is harmless until it becomes a robot", () => {
+    const game = new GameEngine(memory);
+    game.start();
+    for (const actor of game.actors) actor.visible = false;
+    const robot = game.actors[1];
+    robot.visible = true;
+    robot.x = game.player.x;
+    robot.y = game.player.y;
+    robot.sprite = 0x31;
+    robot.skullTimer = 50;
+    robot.delay = 3;
+
+    game.step(neutral);
+    assert.equal(game.lives, 3);
+    assert.deepEqual(game.takeSounds(), []);
+
+    robot.sprite = 0x2c;
+    game.step(neutral);
+    assert.equal(game.lives, 2);
+    assert.deepEqual(game.takeSounds(), ["death"]);
+});
+
+test("a spawned ghost remains harmless for 100 robot updates before transforming", () => {
+    const game = new GameEngine(memory);
+    game.start();
+    game.actors[0].delay = 10000;
+    const firstRobot = game.actors[1];
+    firstRobot.x = 81;
+    firstRobot.y = 91;
+    firstRobot.direction = 4;
+    firstRobot.steps = 0;
+    firstRobot.delay = 1;
+    game.step(neutral);
+
+    const ghost = game.actors[2];
+    assert.equal(ghost.visible, true);
+    assert.equal(ghost.sprite, 0x31);
+    firstRobot.visible = false;
+    ghost.x = game.player.x;
+    ghost.y = game.player.y;
+    ghost.speed = 1;
+    ghost.delay = 1;
+    for (let index = 0; index < 99; index++) game.step(neutral);
+    assert.equal(ghost.sprite, 0x31);
+    assert.equal(game.lives, 3);
+
+    game.step(neutral);
+    assert.equal(ghost.sprite, 0x2c);
+    assert.equal(game.lives, 2);
+    assert.deepEqual(game.takeSounds(), ["death"]);
+});
+
+test("surviving robots become harmless ghosts when power expires", () => {
+    const game = new GameEngine(memory);
+    game.start();
+    game.actors[0].delay = 10000;
+    const survivor = game.actors[1];
+    survivor.x = game.player.x - 60;
+    survivor.y = game.player.y - 40;
+    survivor.speed = 1;
+    survivor.delay = 1;
+    const eaten = game.actors[2];
+    eaten.visible = true;
+    eaten.x = game.player.x;
+    eaten.y = game.player.y;
+    eaten.delay = 2;
+    const power = game.actors[5];
+    power.visible = true;
+    power.x = game.player.x;
+    power.y = game.player.y;
+    power.delay = 2;
+
+    game.step(neutral);
+    assert.equal(game.frightened, true);
+    assert.equal(eaten.visible, false);
+    game.takeSounds();
+    for (let index = 0; index < 0x0f00 - 1; index++) game.step(neutral);
+    assert.equal(game.frightened, true);
+    survivor.x = game.player.x;
+    survivor.y = game.player.y;
+    game.step(neutral);
+
+    assert.equal(game.frightened, false);
+    assert.equal(survivor.sprite, 0x31);
+    assert.equal(eaten.visible, false);
+    assert.equal(game.lives, 3);
+    for (let index = 0; index < 99; index++) game.step(neutral);
+    assert.equal(survivor.sprite, 0x31);
+    assert.equal(game.lives, 3);
+    game.step(neutral);
+    assert.equal(survivor.sprite, 0x2c);
+    assert.equal(game.lives, 2);
+    assert.deepEqual(game.takeSounds(), ["death"]);
+});
+
+test("a frightened player can eat a newly spawned skull sprite", () => {
+    const game = new GameEngine(memory);
+    game.start();
+    for (const actor of game.actors) actor.visible = false;
+    const robot = game.actors[1];
+    robot.visible = true;
+    robot.x = game.player.x;
+    robot.y = game.player.y;
+    robot.sprite = 0x31;
+    robot.delay = 3;
+    const power = game.actors[5];
+    power.visible = true;
+    power.x = game.player.x;
+    power.y = game.player.y;
+    power.delay = 3;
+
+    game.step(neutral);
+    assert.equal(game.lives, 3);
+    assert.equal(game.score, 400);
+    assert.equal(robot.visible, false);
+    assert.deepEqual(game.takeSounds(), ["power", "eat"]);
 });
 
 test("a power ball makes enemy collisions score instead of costing a life", () => {

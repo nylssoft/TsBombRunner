@@ -4,6 +4,8 @@ A playable, work-in-progress TypeScript browser port of the Commodore 64 game by
 
 The port uses recovered level layouts and artwork, plus SID sound effects recorded in VICE. Collect the bombs, avoid enemies, and use bonus items as you progress through 16 levels.
 
+Enemy contact is deliberately forgiving: a life is lost only when at least 16 opaque player and enemy pixels overlap. Newly spawned ghosts stay harmless longer before turning into robots, and surviving robots get the same harmless ghost phase when a power-up ends. Power-ups and frightened enemies remain responsive to any pixel contact.
+
 ## Play locally
 
 Install Node.js 24, then run:
@@ -24,7 +26,7 @@ Open the address printed by Vite, normally `http://localhost:8080`.
 | Higher jump | Hold Up or `W` while firing |
 | Pause / resume | Escape |
 
-On-screen buttons provide touch controls, mute, pause, and restart. The high score is stored locally in the browser when storage is available.
+On-screen buttons provide touch controls, mute, pause, and restart. For a higher jump, hold Up and Fire together, or slide from Up onto Fire. The title and high-score screens alternate about every 10 seconds. The top ten high scores are stored locally in the browser when storage is available. Qualifying scores can be saved with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save.
 
 ## Development
 

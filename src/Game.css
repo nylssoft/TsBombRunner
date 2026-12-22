@@ -8,9 +8,9 @@ button { font: inherit; }
 .topbar { height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #444740; }
 .brand, .toolbar { display: flex; align-items: center; gap: 16px; }
 .brand, .brand-text { min-width: 0; }
-.brand-mark { display: grid; place-items: center; width: 38px; height: 38px; flex: none; background: #e4d66d; color: #191b1d; font-weight: 700; font-size: 15px; }
 h1 { margin: 0; font-size: 20px; font-weight: 700; }
 .credits { margin: 3px 0 0; color: #a4aaa2; font-size: 11px; line-height: 1.15; }
+.site-footer { display: none; }
 .status { color: #a9b5ad; font-size: 10px; font-weight: 700; }
 .tool-button, .touch-controls button { display: grid; place-items: center; border: 1px solid #565b52; background: #262b2a; color: #f5f4e8; cursor: pointer; }
 .tool-button { width: 38px; height: 38px; }
@@ -21,29 +21,32 @@ button svg { width: 18px; height: 18px; stroke-width: 1.8; }
 @supports (height: 100dvh) { .game-content { width: min(100%, max(0px, calc(160dvh - var(--content-offset)))); } }
 .game-area { padding: 32px 0 0; }
 #playground { display: block; width: 100%; aspect-ratio: 8 / 5; height: auto; background: #000; image-rendering: pixelated; }
-.touch-controls { display: flex; justify-content: space-between; align-items: center; padding: 24px 0; touch-action: none; }
+.touch-controls { --controls-width: 234px; display: flex; justify-content: flex-start; align-items: center; gap: 4px; padding: 24px 0; padding-left: max(0px, min(calc(48px + 50% - 50vw), calc(100% - var(--controls-width)))); touch-action: none; }
 .direction-controls { display: flex; gap: 8px; }
 .touch-controls button { width: 50px; height: 50px; border-radius: 4px; touch-action: none; user-select: none; }
 .touch-controls .fire-button { width: 64px; height: 50px; background: #b94a48; border-color: #db7067; }
 .touch-controls .fire-button:hover { background: #d26059; }
 @media (max-width: 540px) {
-    .game-shell { --content-offset: 281.6px; width: calc(100% - 24px); }
+    .game-shell { --content-offset: 331.2px; width: calc(100% - 24px); }
     .topbar { height: 70px; }
     .brand, .toolbar { gap: 9px; }
     h1 { font-size: 16px; }
-    .credits { font-size: 9px; }
-    .brand-mark { width: 32px; height: 32px; font-size: 13px; }
+    .credits { display: none; }
     .status { display: none; }
     .tool-button { width: 36px; height: 36px; }
     .game-area { padding-top: 16px; }
-    .touch-controls { padding: 18px 0; }
+    .touch-controls { padding-top: 18px; padding-bottom: 18px; }
+    .site-footer { display: block; padding: 0 0 18px; color: #a4aaa2; text-align: center; font-size: 10px; }
 }
 @media (max-height: 500px) {
-    .game-shell { --content-offset: 211.2px; }
+    .game-shell { --content-offset: 260.8px; }
     .topbar { height: 60px; }
     .game-area { padding-top: 8px; }
-    .touch-controls { position: relative; left: 50%; width: min(calc(100vw - 24px), max(100%, 212px)); padding: 8px 0; transform: translateX(-50%); }
+    .touch-controls { position: relative; left: 50%; width: min(calc(100vw - 24px), max(100%, 212px)); padding-top: 8px; padding-bottom: 8px; transform: translateX(-50%); }
     .direction-controls { flex: none; }
+}
+@media (max-width: 310px), (max-height: 500px) {
+    .touch-controls { --controls-width: 208px; }
     .touch-controls button { width: 44px; height: 44px; }
     .touch-controls .fire-button { flex: none; width: 56px; height: 44px; }
 }

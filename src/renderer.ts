@@ -1,10 +1,13 @@
 import type { GameEngine } from "./engine";
+import { HIGH_SCORE_LIMIT, type HighScoreDraft, type HighScoreEntry } from "./highscores";
 import { decodeGlyph, decodeSprite, type Point } from "./original";
 
 const COLORS = [
     "#000000", "#ffffff", "#813338", "#75cec8", "#8e3c97", "#56ac4d", "#2e2c9b", "#edf171",
     "#8e5029", "#553800", "#c46c71", "#4a4a4a", "#7b7b7b", "#a9ff9f", "#706deb", "#b2b2b2",
 ];
+
+const ATTRACT_SCREEN_DURATION = 10240;
 
 export class GameRenderer {
     private readonly context: CanvasRenderingContext2D;
@@ -74,6 +77,13 @@ export class GameRenderer {
         }
     }
 
+    private bomb(bomb: Point, color: number): void {
+        this.multicolorGlyph(this.bombGlyphs[0], bomb.x * 8, bomb.y * 8, color);
+        this.multicolorGlyph(this.bombGlyphs[1], (bomb.x + 1) * 8, bomb.y * 8, color);
+        this.multicolorGlyph(this.bombGlyphs[2], bomb.x * 8, (bomb.y + 1) * 8, color);
+        this.multicolorGlyph(this.bombGlyphs[3], (bomb.x + 1) * 8, (bomb.y + 1) * 8, color);
+    }
+
     private text(text: string, x: number, y: number, color = COLORS[1]): void {
         this.context.fillStyle = color;
         this.context.font = '8px "Press Start 2P"';
@@ -82,7 +92,14 @@ export class GameRenderer {
         this.context.fillText(text, x, y);
     }
 
-    draw(game: GameEngine, time: number, paused: boolean): void {
+    draw(
+        game: GameEngine,
+        time: number,
+        paused: boolean,
+        highScores: readonly HighScoreEntry[] = [],
+        draft?: HighScoreDraft,
+        attractElapsed = 0,
+    ): void {
         const ctx = this.context;
         ctx.fillStyle = COLORS[0];
         ctx.fillRect(0, 0, 320, 200);
@@ -103,32 +120,54 @@ export class GameRenderer {
             for (const platform of game.level.platforms) {
                 this.glyph(this.platformGlyph, platform.x * 8, platform.y * 8, COLORS[7]);
             }
-        }
-        const bombs = game.status === "playing" ? game.level.bombs : this.titleBombs;
-        const hasCollectedBomb = game.status === "playing" && game.collected.some(Boolean);
-        for (let index = 0; index < bombs.length; index++) {
-            if (game.status === "playing" && game.collected[index]) continue;
-            const bomb = bombs[index];
-            const flashing = hasCollectedBomb && index === game.flashingBomb && Math.floor(time / 140) % 2 === 0;
-            const color = flashing ? 4 : 2;
-            this.multicolorGlyph(this.bombGlyphs[0], bomb.x * 8, bomb.y * 8, color);
-            this.multicolorGlyph(this.bombGlyphs[1], (bomb.x + 1) * 8, bomb.y * 8, color);
-            this.multicolorGlyph(this.bombGlyphs[2], bomb.x * 8, (bomb.y + 1) * 8, color);
-            this.multicolorGlyph(this.bombGlyphs[3], (bomb.x + 1) * 8, (bomb.y + 1) * 8, color);
-        }
-
-        if (game.status === "playing") {
+            const hasCollectedBomb = game.collected.some(Boolean);
+            for (let index = 0; index < game.level.bombs.length; index++) {
+                if (game.collected[index]) continue;
+                const bomb = game.level.bombs[index];
+                const flashing = hasCollectedBomb && index === game.flashingBomb && Math.floor(time / 140) % 2 === 0;
+                this.bomb(bomb, flashing ? 4 : 2);
+            }
             for (const actor of [...game.actors].reverse()) {
                 const frightened = game.frightened && actor.kind !== "power" && actor.kind !== "bonus";
                 if (actor.visible) this.sprite(frightened ? 0x2b : actor.sprite, actor.x - 24, actor.y - 50, frightened ? 7 : actor.color);
             }
             this.sprite(game.player.sprite, game.player.x - 24, game.player.y - 50, 10);
         } else {
-            ctx.fillStyle = COLORS[0];
-            ctx.fillRect(40, 48, 160, 105);
-            this.text(game.status === "gameover" ? "GAME OVER" : "BOMB RUNNER", 120, 59);
-            if (game.status === "title") this.text("COPYRIGHT  1986", 120, 79);
-            this.text("PRESS FIRE TO START", 120, 143, COLORS[7]);
+            for (const bomb of this.titleBombs) this.bomb(bomb, 2);
+            if (draft || Math.floor(attractElapsed / ATTRACT_SCREEN_DURATION) % 2 === 1) {
+                this.text("HIGH SCORES", 116, 25, COLORS[7]);
+                if (highScores.length === 0) {
+                    this.text("NO SCORES YET", 116, 82);
+                } else {
+                    for (const [index, entry] of highScores.slice(0, HIGH_SCORE_LIMIT).entries()) {
+                        this.text(
+                            `${String(index + 1).padStart(2, "0")} ${entry.initials} ${String(entry.score).padStart(7, "0")}`,
+                            116,
+                            43 + index * 8,
+                        );
+                    }
+                }
+            } else {
+                if (game.status === "gameover") this.text("GAME OVER", 116, 25);
+                this.text("BOMB RUNNER", 116, 65);
+                this.text("COPYRIGHT  1986", 116, 85);
+            }
+            if (draft) {
+                const initials = draft.initials.join(" ");
+                this.text(`NEW SCORE ${String(draft.score).padStart(7, "0")}`, 116, 139, COLORS[7]);
+                this.text(initials, 116, 153, COLORS[7]);
+                ctx.fillStyle = COLORS[7];
+                ctx.fillRect(105 + draft.cursor * 8, 163, 6, 1);
+                this.text("UP/DOWN: LETTER", 116, 170);
+                this.text("LEFT/RIGHT: MOVE  FIRE: SAVE", 116, 180);
+            } else {
+                this.text(
+                    game.status === "title" ? "PRESS FIRE TO START" : "PRESS FIRE TO PLAY",
+                    116,
+                    158,
+                    COLORS[7],
+                );
+            }
         }
 
         this.text("LEVEL " + String(game.levelIndex + 1).padStart(2, "0"), 280, 0, COLORS[7]);

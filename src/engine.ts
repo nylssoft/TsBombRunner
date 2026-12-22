@@ -1,5 +1,8 @@
 import { decodeLevel, decodeSprite, type Level, type Point } from "./original";
 
+const MIN_DAMAGING_OVERLAP = 16;
+const ROBOT_GHOST_UPDATES = 100;
+
 export interface InputState {
     left: boolean;
     right: boolean;
@@ -310,9 +313,13 @@ export class GameEngine {
         actor.kind = "robot";
         actor.direction = 2;
         actor.steps = 4;
+        this.beginRobotMaterialization(actor);
+    }
+
+    private beginRobotMaterialization(actor: Actor): void {
         actor.sprite = 0x31;
         actor.color = 7;
-        actor.skullTimer = 50;
+        actor.skullTimer = ROBOT_GHOST_UPDATES;
     }
 
     private transformRobot(actor: Actor): void {
@@ -483,7 +490,7 @@ export class GameEngine {
         }
     }
 
-    private overlaps(actor: Actor): boolean {
+    private overlaps(actor: Actor, minPixels: number): boolean {
         const playerPixels = this.spriteMasks[this.player.sprite - 0x20];
         const frightened = this.frightened && actor.kind !== "power" && actor.kind !== "bonus";
         const actorPixels = this.spriteMasks[(frightened ? 0x2b : actor.sprite) - 0x20];
@@ -492,10 +499,12 @@ export class GameEngine {
         const startY = Math.max(actor.y, this.player.y);
         const endX = Math.min(actor.x + 16, this.player.x + 16);
         const endY = Math.min(actor.y + 16, this.player.y + 16);
+        let overlap = 0;
         for (let y = startY; y < endY; y++) {
             for (let x = startX; x < endX; x++) {
                 if (playerPixels[(y - this.player.y) * 16 + x - this.player.x]
-                    && actorPixels[(y - actor.y) * 16 + x - actor.x]) return true;
+                    && actorPixels[(y - actor.y) * 16 + x - actor.x]
+                    && ++overlap >= minPixels) return true;
             }
         }
         return false;
@@ -504,7 +513,10 @@ export class GameEngine {
     private checkCollisions(): void {
         const collisionOrder = [this.actors[5], this.actors[6], ...this.actors.slice(0, 5)];
         for (const actor of collisionOrder) {
-            if (!actor.visible || !this.overlaps(actor)) continue;
+            if (!actor.visible) continue;
+            if (actor.kind === "robot" && actor.sprite === 0x31 && this.frightenedTicks === 0) continue;
+            const damaging = !this.frightened && actor.kind !== "power" && actor.kind !== "bonus";
+            if (!this.overlaps(actor, damaging ? MIN_DAMAGING_OVERLAP : 1)) continue;
             if (actor.kind === "power") {
                 actor.visible = false;
                 this.frightenedTicks = 0x0f00;
@@ -547,7 +559,14 @@ export class GameEngine {
             else if (actor.kind === "power" || actor.kind === "bonus") this.updateBonus(actor);
             else this.updateTransformedActor(actor);
         }
-        if (this.frightenedTicks > 0) this.frightenedTicks--;
+        if (this.frightenedTicks > 0) {
+            this.frightenedTicks--;
+            if (this.frightenedTicks === 0) {
+                for (const actor of this.actors.slice(1, 5)) {
+                    if (actor.visible && actor.kind === "robot") this.beginRobotMaterialization(actor);
+                }
+            }
+        }
         if (this.frightenedTicks === 0 && !this.actors[0].visible) {
             this.actors[0].visible = true;
             this.actors[0].sprite = 0x27;
