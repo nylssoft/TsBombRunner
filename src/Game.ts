@@ -29,9 +29,14 @@ const restartButton = document.querySelector<HTMLButtonElement>("#restart");
 const muteButton = document.querySelector<HTMLButtonElement>("#mute");
 const status = document.querySelector<HTMLElement>("#status");
 const gameShell = document.querySelector<HTMLElement>(".game-shell");
+const touchControls = document.querySelector<HTMLElement>(".touch-controls");
 if (!canvas || !helpButton || !helpModal || !helpContent || !helpTitle || !helpCloseButton || !helpCloseText ||
-    !pauseButton || !restartButton || !muteButton || !status || !gameShell) {
+    !pauseButton || !restartButton || !muteButton || !status || !gameShell || !touchControls) {
     throw new Error("The game controls could not be initialized.");
+}
+
+for (const element of [canvas, touchControls]) {
+    element.addEventListener("contextmenu", (event) => event.preventDefault());
 }
 
 const language = getLanguage();
