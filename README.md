@@ -1,6 +1,6 @@
 # Bomb Runner
 
-A playable, work-in-progress TypeScript browser port of the Commodore 64 game by Niels Stockfleth and Mark Kannenberg, published in *Happy Computer* in January 1988.
+A playable TypeScript browser port of the Commodore 64 game by Niels Stockfleth and Mark Kannenberg, published in *Happy Computer* in January 1988.
 
 The port uses recovered level layouts and artwork, plus SID sound effects recorded in VICE. Collect the bombs, avoid enemies, and use bonus items as you progress through 16 levels.
 
@@ -26,17 +26,19 @@ Open the address printed by Vite, normally `http://localhost:8080`.
 | Higher jump | Hold Up or `W` while firing |
 | Pause / resume | Escape |
 
-The Help button opens an in-game guide. On-screen buttons provide touch controls, mute, pause, and restart. Slide between Left and Right without lifting your finger; use Jump or High Jump with your other thumb. The title and high-score screens alternate about every 10 seconds. The top ten scores are loaded from the Myna API. Qualifying scores are submitted with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save. On touch screens, use Letter +, Left/Right, and Save.
+The Help button opens an in-game guide and displays the game version. On-screen buttons provide touch controls, mute, pause, and restart. Slide between Left and Right without lifting your finger; use Jump or High Jump with your other thumb. The title and high-score screens alternate about every 10 seconds. Qualifying scores are entered with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save. On touch screens, use Letter +, Left/Right, and Save.
+
+The game loads the top ten scores from the Myna API at `/api/bomb-runner/highscore`. If the API is unavailable, it uses the locally stored table and keeps new scores locally. Local-only scores are not automatically submitted later; a successful API load replaces the local table. The local Vite server does not provide the API.
 
 ## Development
 
 ```sh
-npm test              # Recovered-data and VICE-trace regression tests
+npm test              # Automated tests, including recovered-data and VICE-trace regressions
 npm run typecheck     # TypeScript checks
 npm run build         # Production site in dist/
 ```
 
-The build uses relative asset paths and can be hosted under a subpath. The browser game and tests use the recovered [C64 memory image](analysis/bomb-runner-relocated-memory-unverified.bin); the recorded sound assets are in `src/`.
+The build uses relative asset paths and can be hosted under a subpath; the high-score API path remains relative to the origin root. The browser game and tests use the recovered [C64 memory image](analysis/bomb-runner-relocated-memory-unverified.bin); the recorded sound assets are in `src/`.
 
 ## Original game and fidelity
 
