@@ -1,4 +1,5 @@
 import { ArrowLeft, ArrowRight, CircleHelp, Pause, Play, RotateCcw, Volume2, VolumeX, createIcons } from "lucide";
+import { version } from "../package.json";
 import originalMemoryUrl from "../analysis/bomb-runner-relocated-memory-unverified.bin?url";
 import { GameAudio } from "./audio";
 import { GameEngine, type InputState } from "./engine";
@@ -24,20 +25,23 @@ const helpContent = document.querySelector<HTMLDivElement>("#help-content");
 const helpTitle = document.querySelector<HTMLHeadingElement>("#help-modal-title");
 const helpCloseButton = document.querySelector<HTMLButtonElement>("#help-close-button");
 const helpCloseText = document.querySelector<HTMLButtonElement>("#help-close-text");
+const appVersion = document.querySelector<HTMLElement>("#app-version");
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause");
 const restartButton = document.querySelector<HTMLButtonElement>("#restart");
 const muteButton = document.querySelector<HTMLButtonElement>("#mute");
 const status = document.querySelector<HTMLElement>("#status");
 const gameShell = document.querySelector<HTMLElement>(".game-shell");
-const touchControls = document.querySelector<HTMLElement>(".touch-controls");
-if (!canvas || !helpButton || !helpModal || !helpContent || !helpTitle || !helpCloseButton || !helpCloseText ||
-    !pauseButton || !restartButton || !muteButton || !status || !gameShell || !touchControls) {
+if (!canvas || !helpButton || !helpModal || !helpContent || !helpTitle || !helpCloseButton || !helpCloseText || !appVersion ||
+    !pauseButton || !restartButton || !muteButton || !status || !gameShell) {
     throw new Error("The game controls could not be initialized.");
 }
 
-for (const element of [canvas, touchControls]) {
-    element.addEventListener("contextmenu", (event) => event.preventDefault());
-}
+appVersion.textContent = `Version ${version}`;
+
+gameShell.addEventListener("contextmenu", (event) => {
+    if (event.target instanceof Element && event.target.closest(".tool-button")) return;
+    event.preventDefault();
+});
 
 const language = getLanguage();
 document.documentElement.lang = language;

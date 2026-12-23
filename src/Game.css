@@ -8,8 +8,8 @@ button { font: inherit; }
 .topbar { height: 88px; display: flex; align-items: center; justify-content: space-between; gap: 16px; border-bottom: 1px solid #444740; }
 .brand, .toolbar { display: flex; align-items: center; gap: 16px; }
 .brand, .brand-text { min-width: 0; }
-h1 { margin: 0; font-size: 20px; font-weight: 700; }
-.game-shell.is-playing h1 { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+h1 { margin: 0; color: #f4f3ea; font-size: 20px; font-weight: 700; }
+.brand, .status, .site-footer { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .credits { margin: 3px 0 0; color: #a4aaa2; font-size: 11px; line-height: 1.15; }
 .site-footer { display: none; }
 .game-shell.is-playing .credits, .game-shell.is-playing .site-footer { display: none; }

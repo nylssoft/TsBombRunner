@@ -3,6 +3,7 @@
     "target": "es2021",
     "module": "ESNext",
     "moduleResolution": "bundler",
+    "resolveJsonModule": true,
     "types": ["vite/client"],
     "rootDir": "src",
     "outDir": "dist",
