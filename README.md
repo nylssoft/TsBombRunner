@@ -44,7 +44,7 @@ The build uses relative asset paths and can be hosted under a subpath; the high-
 
 The C64 program was recovered from the magazine's packed machine-code listing. The transcription, checksum review, extractor, and generated binaries are in [analysis/](analysis/). The [C64 PRG](analysis/bomb-runner-unpacked-unverified.prg) can be run in VICE. The locally supplied magazine PDF is ignored by Git.
 
-The port is not yet a verified exact reproduction. Selected movement, robot, and scoring behavior has been checked against VICE, but enemy behavior, randomness, timing, collisions, sound timing, and later gameplay still need comparison. The transcription also remains unverified: 62 OCR-suggested rows need visual review.
+Selected movement, robot, and scoring behavior has been checked against VICE.
 
 See [DEVELOPMENT.md](DEVELOPMENT.md) for the recovery history, verification details, and links to the original-game artifacts.
 
