@@ -1,7 +1,10 @@
-import { ArrowLeft, ArrowRight, ArrowUp, CircleDot, Pause, Play, RotateCcw, Volume2, VolumeX, createIcons } from "lucide";
+import { ArrowLeft, ArrowRight, CircleHelp, Pause, Play, RotateCcw, Volume2, VolumeX, createIcons } from "lucide";
 import originalMemoryUrl from "../analysis/bomb-runner-relocated-memory-unverified.bin?url";
 import { GameAudio } from "./audio";
 import { GameEngine, type InputState } from "./engine";
+import { getHelpText } from "./Help";
+import { fetchRemoteHighScores, submitHighScore } from "./highscore-api";
+import { getLanguage } from "./Localization";
 import {
     insertHighScore,
     parseHighScores,
@@ -10,17 +13,35 @@ import {
 } from "./highscores";
 import { GameRenderer } from "./renderer";
 import { bindTouchControls } from "./touch-controls";
+import "bootstrap/dist/css/bootstrap.min.css";
 import "@fontsource/press-start-2p/latin-400.css";
 import "./Game.css";
 
 const canvas = document.querySelector<HTMLCanvasElement>("#playground");
+const helpButton = document.querySelector<HTMLButtonElement>("#help");
+const helpModal = document.querySelector<HTMLDivElement>("#help-modal");
+const helpContent = document.querySelector<HTMLDivElement>("#help-content");
+const helpTitle = document.querySelector<HTMLHeadingElement>("#help-modal-title");
+const helpCloseButton = document.querySelector<HTMLButtonElement>("#help-close-button");
+const helpCloseText = document.querySelector<HTMLButtonElement>("#help-close-text");
 const pauseButton = document.querySelector<HTMLButtonElement>("#pause");
 const restartButton = document.querySelector<HTMLButtonElement>("#restart");
 const muteButton = document.querySelector<HTMLButtonElement>("#mute");
 const status = document.querySelector<HTMLElement>("#status");
-if (!canvas || !pauseButton || !restartButton || !muteButton || !status) {
+const gameShell = document.querySelector<HTMLElement>(".game-shell");
+if (!canvas || !helpButton || !helpModal || !helpContent || !helpTitle || !helpCloseButton || !helpCloseText ||
+    !pauseButton || !restartButton || !muteButton || !status || !gameShell) {
     throw new Error("The game controls could not be initialized.");
 }
+
+const language = getLanguage();
+document.documentElement.lang = language;
+const isGerman = language === "de";
+helpButton.title = isGerman ? "Hilfe" : "Help";
+helpButton.setAttribute("aria-label", helpButton.title);
+helpTitle.textContent = isGerman ? "Spielanleitung" : "How to play";
+helpCloseButton.setAttribute("aria-label", isGerman ? "Hilfe schließen" : "Close help");
+helpCloseText.textContent = isGerman ? "Schließen" : "Close";
 
 const input: InputState = { left: false, right: false, up: false, fire: false };
 const activeInputs: Record<keyof InputState, Set<string>> = {
@@ -32,7 +53,7 @@ const keys = new Map<string, keyof InputState>([
     ["ArrowUp", "up"], ["KeyW", "up"],
     ["Space", "fire"], ["Enter", "fire"],
 ]);
-const icons = { ArrowLeft, ArrowRight, ArrowUp, CircleDot, Pause, Play, RotateCcw, Volume2, VolumeX };
+const icons = { ArrowLeft, ArrowRight, CircleHelp, Pause, Play, RotateCcw, Volume2, VolumeX };
 createIcons({ icons });
 const audio = new GameAudio();
 
@@ -46,6 +67,7 @@ let highScores: HighScoreEntry[] = [];
 let pendingHighScore: { score: number; initials: string[]; cursor: number } | undefined;
 let handledGameOver = false;
 let attractStartedAt: number | undefined;
+let resumeAfterHelp = false;
 const updateInterval = 1000 / 440;
 
 function saveHighScores(): void {
@@ -95,9 +117,11 @@ function clearInputs(): void {
 function startGame(): void {
     if (!game) return;
     pendingHighScore = undefined;
+    updateTouchLabels();
     handledGameOver = false;
     attractStartedAt = undefined;
     game.start();
+    gameShell!.classList.add("is-playing");
     status!.textContent = "PLAYING";
     paused = false;
     renderPauseButton();
@@ -117,15 +141,45 @@ function changeInitial(direction: number): void {
 
 function confirmHighScore(): void {
     if (!game || !pendingHighScore) return;
-    highScores = insertHighScore(highScores, {
+    const entry = {
         initials: pendingHighScore.initials.join(""),
         score: pendingHighScore.score,
-    });
+    };
+    const level = game.levelIndex + 1;
+    highScores = insertHighScore(highScores, entry);
     game.highScore = Math.max(game.highScore, highScores[0]?.score ?? 0);
     saveHighScores();
     pendingHighScore = undefined;
+    updateTouchLabels();
     attractStartedAt = undefined;
-    status!.textContent = "GAME OVER";
+    status!.textContent = "SAVING SCORE";
+    void storeHighScore(entry, level);
+}
+
+async function storeHighScore(entry: HighScoreEntry, level: number): Promise<void> {
+    let accepted: boolean;
+    try {
+        accepted = await submitHighScore(entry, level);
+    } catch (error) {
+        console.error("Could not save the high score to the API; keeping the local copy.", error);
+        if (game?.status === "gameover") status!.textContent = "SAVED LOCALLY";
+        return;
+    }
+
+    if (!accepted) {
+        console.warn("The API did not accept the high score.");
+        if (game?.status === "gameover") status!.textContent = "SCORE NOT ACCEPTED";
+    } else if (game?.status === "gameover") {
+        status!.textContent = "SCORE SAVED";
+    }
+
+    try {
+        highScores = await fetchRemoteHighScores();
+        if (game) game.highScore = Math.max(game.highScore, highScores[0]?.score ?? 0);
+        saveHighScores();
+    } catch (error) {
+        console.error("Could not refresh the API high-score table.", error);
+    }
 }
 
 function renderPauseButton(): void {
@@ -155,6 +209,7 @@ function setInput(action: keyof InputState, pressed: boolean, source: string): v
 }
 
 window.addEventListener("keydown", (event) => {
+    if (helpModal.classList.contains("show")) return;
     if (event.code === "ArrowDown" && pendingHighScore) {
         event.preventDefault();
         if (!event.repeat) changeInitial(-1);
@@ -182,14 +237,61 @@ window.addEventListener("blur", () => {
     }
 });
 
+const leftButton = document.querySelector<HTMLButtonElement>('[data-action="left"]');
+const rightButton = document.querySelector<HTMLButtonElement>('[data-action="right"]');
 const fireButton = document.querySelector<HTMLButtonElement>('[data-action="fire"]');
-if (!fireButton) throw new Error("The fire control could not be initialized.");
+const highJumpButton = document.querySelector<HTMLButtonElement>('[data-action="high-jump"]');
+if (!leftButton || !rightButton || !fireButton || !highJumpButton) {
+    throw new Error("The touch controls could not be initialized.");
+}
+
+function updateTouchLabels(): void {
+    const entering = !!pendingHighScore;
+    gameShell!.classList.toggle("entering-high-score", entering);
+    for (const [button, label] of [
+        [fireButton!, entering ? "Save initials" : "Jump"],
+        [highJumpButton!, entering ? "Change letter" : "High jump"],
+    ] as const) {
+        button.title = label;
+        button.setAttribute("aria-label", label);
+    }
+}
+
 bindTouchControls(
-    document.querySelectorAll<HTMLButtonElement>("[data-action]"),
-    fireButton,
+    { left: leftButton, right: rightButton, fire: fireButton, highJump: highJumpButton },
     setInput,
-    () => game?.status === "playing" && !pendingHighScore,
+    () => !!pendingHighScore,
 );
+
+async function showHelp(): Promise<void> {
+    const { default: Modal } = await import("bootstrap/js/dist/modal");
+    helpContent!.innerHTML = getHelpText(language);
+    const modal = Modal.getOrCreateInstance(helpModal!);
+    modal.show();
+    resumeAfterHelp = !!game && game.status === "playing" && !paused;
+    if (resumeAfterHelp) {
+        paused = true;
+        audio.stop();
+        clearInputs();
+        status!.textContent = "PAUSED";
+        renderPauseButton();
+    }
+}
+
+helpButton.addEventListener("click", () => {
+    void showHelp().catch((error: unknown) => {
+        status!.textContent = "HELP ERROR";
+        console.error("Could not open the help page.", error);
+    });
+});
+helpModal.addEventListener("hidden.bs.modal", () => {
+    if (!resumeAfterHelp) return;
+    resumeAfterHelp = false;
+    if (game?.status !== "playing") return;
+    paused = false;
+    status.textContent = "PLAYING";
+    renderPauseButton();
+});
 
 pauseButton.addEventListener("click", () => {
     if (!game || game.status !== "playing") return;
@@ -228,9 +330,11 @@ function frame(time: number): void {
         if (sounds.length) audio.play(sounds[sounds.length - 1]);
         if (game.status === "gameover" && !handledGameOver) {
             handledGameOver = true;
+            gameShell!.classList.remove("is-playing");
             attractStartedAt = undefined;
             if (qualifiesForHighScore(highScores, game.score)) {
                 pendingHighScore = { score: game.score, initials: ["A", "A", "A"], cursor: 0 };
+                updateTouchLabels();
                 clearInputs();
                 status!.textContent = "NEW HIGH SCORE";
             } else {
@@ -251,6 +355,12 @@ async function initialize(): Promise<void> {
         await document.fonts.load('8px "Press Start 2P"');
         game = new GameEngine(memory);
         highScores = loadHighScores();
+        try {
+            highScores = await fetchRemoteHighScores();
+            saveHighScores();
+        } catch (error) {
+            console.warn("Could not load API high scores; using the local table.", error);
+        }
         game.highScore = highScores[0]?.score ?? 0;
         renderer = new GameRenderer(canvas!, memory);
         status!.textContent = "READY";

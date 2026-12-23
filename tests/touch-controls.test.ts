@@ -3,79 +3,88 @@ import test from "node:test";
 import { bindTouchControls } from "../src/touch-controls";
 
 class TestButton extends EventTarget {
-    readonly dataset: { action: string };
+    readonly classes = new Set<string>();
+    readonly classList = {
+        toggle: (name: string, enabled: boolean) => {
+            if (enabled) this.classes.add(name);
+            else this.classes.delete(name);
+        },
+    };
 
-    constructor(action: string) {
+    constructor(readonly left: number, readonly right: number) {
         super();
-        this.dataset = { action };
     }
 
     setPointerCapture(): void {}
 
     getBoundingClientRect() {
-        return { left: 100, right: 164, top: 50, bottom: 100 };
+        return { left: this.left, right: this.right };
     }
 
-    pointer(type: string, pointerId: number, x = 0, y = 0): void {
+    pointer(type: string, pointerId: number, x = 0): void {
         const event = new Event(type, { cancelable: true });
-        Object.assign(event, { pointerId, clientX: x, clientY: y });
+        Object.assign(event, { pointerId, clientX: x });
         this.dispatchEvent(event);
     }
 }
 
-function setup(canSlide: () => boolean) {
-    const up = new TestButton("up");
-    const fire = new TestButton("fire");
+function setup(isEnteringHighScore: () => boolean = () => false) {
+    const left = new TestButton(0, 56);
+    const right = new TestButton(64, 120);
+    const fire = new TestButton(124, 196);
+    const highJump = new TestButton(200, 272);
     const calls: [string, boolean, string][] = [];
     bindTouchControls(
-        [up, fire] as unknown as HTMLButtonElement[],
-        fire as unknown as HTMLButtonElement,
+        { left, right, fire, highJump } as unknown as Parameters<typeof bindTouchControls>[0],
         (action, pressed, source) => calls.push([action, pressed, source]),
-        canSlide,
+        isEnteringHighScore,
     );
-    return { up, fire, calls };
+    return { left, right, fire, highJump, calls };
 }
 
-test("sliding from Up to Fire holds both inputs until the pointer leaves or releases", () => {
-    const { up, calls } = setup(() => true);
-    up.pointer("pointerdown", 1);
-    up.pointer("pointermove", 1, 120, 75);
-    up.pointer("pointermove", 1, 130, 75);
-    up.pointer("pointermove", 1, 80, 75);
-    up.pointer("pointermove", 1, 120, 75);
-    up.pointer("pointerup", 1);
-    up.pointer("lostpointercapture", 1);
+test("sliding between directions switches input and pressed highlight without lifting", () => {
+    const { left, right, calls } = setup();
+    left.pointer("pointerdown", 1, 30);
+    assert.equal(left.classes.has("is-pressed"), true);
+    left.pointer("pointermove", 1, 62);
+    assert.equal(left.classes.has("is-pressed"), true);
+    left.pointer("pointermove", 1, 80);
+    assert.equal(left.classes.has("is-pressed"), false);
+    assert.equal(right.classes.has("is-pressed"), true);
+    left.pointer("pointermove", 1, 30);
+    left.pointer("pointerup", 1);
+    left.pointer("lostpointercapture", 1);
+    assert.equal(left.classes.has("is-pressed"), false);
     assert.deepEqual(calls, [
-        ["up", true, "pointer:1"],
-        ["fire", true, "pointer:1"],
-        ["fire", false, "pointer:1"],
-        ["fire", true, "pointer:1"],
-        ["up", false, "pointer:1"],
-        ["fire", false, "pointer:1"],
+        ["left", true, "pointer:1"], ["left", false, "pointer:1"],
+        ["right", true, "pointer:1"], ["right", false, "pointer:1"],
+        ["left", true, "pointer:1"], ["left", false, "pointer:1"],
     ]);
 });
 
-test("cancelled pointers release their inputs without affecting another pointer", () => {
-    const { up, fire, calls } = setup(() => true);
+test("high jump presses Up and Fire together and cancellation releases only its own inputs", () => {
+    const { fire, highJump, calls } = setup();
     fire.pointer("pointerdown", 2);
-    up.pointer("pointerdown", 1);
-    up.pointer("pointermove", 1, 120, 75);
-    up.pointer("pointercancel", 1);
+    highJump.pointer("pointerdown", 1);
+    highJump.pointer("pointercancel", 1);
+    assert.equal(highJump.classes.has("is-pressed"), false);
+    assert.equal(fire.classes.has("is-pressed"), true);
     fire.pointer("pointerup", 2);
     assert.deepEqual(calls, [
-        ["fire", true, "pointer:2"],
-        ["up", true, "pointer:1"],
-        ["fire", true, "pointer:1"],
-        ["up", false, "pointer:1"],
-        ["fire", false, "pointer:1"],
-        ["fire", false, "pointer:2"],
+        ["fire", true, "pointer:2"], ["up", true, "pointer:1"],
+        ["fire", true, "pointer:1"], ["up", false, "pointer:1"],
+        ["fire", false, "pointer:1"], ["fire", false, "pointer:2"],
     ]);
 });
 
-test("sliding from Up does not trigger Fire when gameplay is inactive", () => {
-    const { up, calls } = setup(() => false);
-    up.pointer("pointerdown", 1);
-    up.pointer("pointermove", 1, 120, 75);
-    up.pointer("pointerup", 1);
-    assert.deepEqual(calls, [["up", true, "pointer:1"], ["up", false, "pointer:1"]]);
+test("high jump changes a letter without confirming during high-score entry", () => {
+    const { highJump, fire, calls } = setup(() => true);
+    highJump.pointer("pointerdown", 1);
+    highJump.pointer("pointerup", 1);
+    fire.pointer("pointerdown", 2);
+    fire.pointer("pointerup", 2);
+    assert.deepEqual(calls, [
+        ["up", true, "pointer:1"], ["up", false, "pointer:1"],
+        ["fire", true, "pointer:2"], ["fire", false, "pointer:2"],
+    ]);
 });

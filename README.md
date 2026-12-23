@@ -26,7 +26,7 @@ Open the address printed by Vite, normally `http://localhost:8080`.
 | Higher jump | Hold Up or `W` while firing |
 | Pause / resume | Escape |
 
-On-screen buttons provide touch controls, mute, pause, and restart. For a higher jump, hold Up and Fire together, or slide from Up onto Fire. The title and high-score screens alternate about every 10 seconds. The top ten high scores are stored locally in the browser when storage is available. Qualifying scores can be saved with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save.
+The Help button opens an in-game guide. On-screen buttons provide touch controls, mute, pause, and restart. Slide between Left and Right without lifting your finger; use Jump or High Jump with your other thumb. The title and high-score screens alternate about every 10 seconds. The top ten scores are loaded from the Myna API. Qualifying scores are submitted with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save. On touch screens, use Letter +, Left/Right, and Save.
 
 ## Development
 

@@ -1,42 +1,64 @@
 import type { InputState } from "./engine";
 
-type SetInput = (action: keyof InputState, pressed: boolean, source: string) => void;
+type Action = keyof InputState;
+type SetInput = (action: Action, pressed: boolean, source: string) => void;
 
 export function bindTouchControls(
-    buttons: Iterable<HTMLButtonElement>,
-    fireButton: HTMLButtonElement,
+    buttons: { left: HTMLButtonElement; right: HTMLButtonElement; fire: HTMLButtonElement; highJump: HTMLButtonElement },
     setInput: SetInput,
-    canSlideToFire: () => boolean,
+    isEnteringHighScore: () => boolean,
 ): void {
-    for (const button of buttons) {
-        const action = button.dataset.action as keyof InputState;
-        const activePointers = new Set<number>();
-        const slidingFire = new Set<number>();
+    const pressedPointers = new Map<HTMLButtonElement, Set<number>>();
+
+    function highlight(button: HTMLButtonElement, pointerId: number, pressed: boolean): void {
+        let pointers = pressedPointers.get(button);
+        if (!pointers) {
+            pointers = new Set();
+            pressedPointers.set(button, pointers);
+        }
+        if (pressed) pointers.add(pointerId);
+        else pointers.delete(pointerId);
+        button.classList.toggle("is-pressed", pointers.size > 0);
+    }
+
+    for (const [name, button] of Object.entries(buttons)) {
+        const activePointers = new Map<number, { actions: Action[]; button: HTMLButtonElement }>();
         button.addEventListener("pointerdown", (event) => {
             event.preventDefault();
             button.setPointerCapture(event.pointerId);
-            activePointers.add(event.pointerId);
-            setInput(action, true, `pointer:${event.pointerId}`);
+            let actions: Action[];
+            if (name === "highJump") actions = isEnteringHighScore() ? ["up"] : ["up", "fire"];
+            else if (name === "left" || name === "right" || name === "fire") actions = [name];
+            else throw new Error(`Unknown touch control: ${name}`);
+            activePointers.set(event.pointerId, { actions, button });
+            highlight(button, event.pointerId, true);
+            for (const action of actions) setInput(action, true, `pointer:${event.pointerId}`);
         });
-        if (action === "up") {
+        if (name === "left" || name === "right") {
             button.addEventListener("pointermove", (event) => {
-                if (!activePointers.has(event.pointerId) || !canSlideToFire()) return;
-                const bounds = fireButton.getBoundingClientRect();
-                const inside = event.clientX >= bounds.left && event.clientX < bounds.right
-                    && event.clientY >= bounds.top && event.clientY < bounds.bottom;
-                if (inside === slidingFire.has(event.pointerId)) return;
-                if (inside) slidingFire.add(event.pointerId);
-                else slidingFire.delete(event.pointerId);
-                setInput("fire", inside, `pointer:${event.pointerId}`);
+                const pointer = activePointers.get(event.pointerId);
+                if (!pointer) return;
+                const midpoint = (buttons.left.getBoundingClientRect().right + buttons.right.getBoundingClientRect().left) / 2;
+                const direction = event.clientX < midpoint - 4 ? "left"
+                    : event.clientX > midpoint + 4 ? "right" : undefined;
+                if (!direction || direction === pointer.actions[0]) return;
+                const source = `pointer:${event.pointerId}`;
+                setInput(pointer.actions[0], false, source);
+                highlight(pointer.button, event.pointerId, false);
+                pointer.actions = [direction];
+                pointer.button = buttons[direction];
+                highlight(pointer.button, event.pointerId, true);
+                setInput(direction, true, source);
             });
         }
         for (const name of ["pointerup", "pointercancel", "lostpointercapture"]) {
             button.addEventListener(name, (event) => {
                 const pointerId = (event as PointerEvent).pointerId;
-                if (!activePointers.delete(pointerId)) return;
-                const source = `pointer:${pointerId}`;
-                setInput(action, false, source);
-                if (slidingFire.delete(pointerId)) setInput("fire", false, source);
+                const pointer = activePointers.get(pointerId);
+                if (!pointer) return;
+                activePointers.delete(pointerId);
+                highlight(pointer.button, pointerId, false);
+                for (const action of pointer.actions) setInput(action, false, `pointer:${pointerId}`);
             });
         }
     }

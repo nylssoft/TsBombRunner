@@ -98,6 +98,7 @@ test("title and game-over screens alternate with the high-score table", () => {
     const context = {
         fillStyle: "",
         fillRect() {},
+        measureText(text: string) { return { width: text.length * 8 }; },
         fillText(text: string) { calls.push(text); },
     };
     const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
@@ -120,6 +121,39 @@ test("title and game-over screens alternate with the high-score table", () => {
     assert.ok(calls.includes("01 ABC 0001234"));
     assert.ok(calls.includes("NEW SCORE 0002000"));
     assert.ok(!calls.includes("PRESS FIRE TO PLAY"));
+});
+
+test("high-score entry text and cursor stay within the border over the bombs", () => {
+    const fills: { x: number; y: number; width: number; height: number; color: string }[] = [];
+    const texts: { text: string; x: number; y: number; backing: typeof fills[number] }[] = [];
+    const context = {
+        fillStyle: "",
+        fillRect(x: number, y: number, width: number, height: number) {
+            fills.push({ x, y, width, height, color: this.fillStyle });
+        },
+        measureText(text: string) { return { width: text.length * 8 }; },
+        fillText(text: string, x: number, y: number) {
+            texts.push({ text, x, y, backing: fills[fills.length - 1] });
+        },
+    };
+    const canvas = { getContext: () => context } as unknown as HTMLCanvasElement;
+    const game = new GameEngine(memory);
+    game.status = "gameover";
+    const scores = Array.from({ length: 10 }, () => ({ initials: "ABC", score: Number.MAX_SAFE_INTEGER }));
+    new GameRenderer(canvas, memory).draw(game, 0, false, scores, {
+        initials: ["A", "B", "C"], score: Number.MAX_SAFE_INTEGER, cursor: 2,
+    });
+
+    for (const { text, x, y, backing } of texts.filter(({ x }) => x === 116)) {
+        const width = text.length * 8;
+        assert.deepEqual(backing, { x: x - width / 2 - 1, y, width: width + 2, height: 8, color: "#000000" }, text);
+        assert.ok(backing.x >= 8 && backing.x + backing.width <= 232, text);
+        assert.ok(y >= 8 && y + 8 <= 192, text);
+    }
+    assert.ok(texts.some(({ text }) => text === "LEFT/RIGHT: MOVE"));
+    assert.ok(texts.some(({ text }) => text === "FIRE: SAVE"));
+    assert.ok(fills.some(({ x, y, width, height, color }) =>
+        x === 129 && y === 151 && width === 6 && height === 1 && color === "#edf171"));
 });
 
 test("platforms render the original C64 character pixels", () => {

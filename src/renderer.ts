@@ -84,11 +84,16 @@ export class GameRenderer {
         this.multicolorGlyph(this.bombGlyphs[3], (bomb.x + 1) * 8, (bomb.y + 1) * 8, color);
     }
 
-    private text(text: string, x: number, y: number, color = COLORS[1]): void {
-        this.context.fillStyle = color;
+    private text(text: string, x: number, y: number, color = COLORS[1], opaque = false): void {
         this.context.font = '8px "Press Start 2P"';
         this.context.textAlign = "center";
         this.context.textBaseline = "top";
+        if (opaque) {
+            const width = this.context.measureText(text).width;
+            this.context.fillStyle = COLORS[0];
+            this.context.fillRect(x - width / 2 - 1, y, width + 2, 8);
+        }
+        this.context.fillStyle = color;
         this.context.fillText(text, x, y);
     }
 
@@ -135,15 +140,17 @@ export class GameRenderer {
         } else {
             for (const bomb of this.titleBombs) this.bomb(bomb, 2);
             if (draft || Math.floor(attractElapsed / ATTRACT_SCREEN_DURATION) % 2 === 1) {
-                this.text("HIGH SCORES", 116, 25, COLORS[7]);
+                this.text("HIGH SCORES", 116, 25, COLORS[7], !!draft);
                 if (highScores.length === 0) {
-                    this.text("NO SCORES YET", 116, 82);
+                    this.text("NO SCORES YET", 116, 82, COLORS[1], !!draft);
                 } else {
                     for (const [index, entry] of highScores.slice(0, HIGH_SCORE_LIMIT).entries()) {
                         this.text(
                             `${String(index + 1).padStart(2, "0")} ${entry.initials} ${String(entry.score).padStart(7, "0")}`,
                             116,
                             43 + index * 8,
+                            COLORS[1],
+                            !!draft,
                         );
                     }
                 }
@@ -154,12 +161,17 @@ export class GameRenderer {
             }
             if (draft) {
                 const initials = draft.initials.join(" ");
-                this.text(`NEW SCORE ${String(draft.score).padStart(7, "0")}`, 116, 139, COLORS[7]);
-                this.text(initials, 116, 153, COLORS[7]);
+                this.text(`NEW SCORE ${String(draft.score).padStart(7, "0")}`, 116, 129, COLORS[7], true);
+                this.text(initials, 116, 141, COLORS[7], true);
+                const initialsLeft = 116 - ctx.measureText(initials).width / 2;
+                const cursorOffset = ctx.measureText(draft.initials.slice(0, draft.cursor).join(" ") + (draft.cursor ? " " : "")).width;
+                ctx.fillStyle = COLORS[0];
+                ctx.fillRect(initialsLeft - 1, 150, ctx.measureText(initials).width + 2, 2);
                 ctx.fillStyle = COLORS[7];
-                ctx.fillRect(105 + draft.cursor * 8, 163, 6, 1);
-                this.text("UP/DOWN: LETTER", 116, 170);
-                this.text("LEFT/RIGHT: MOVE  FIRE: SAVE", 116, 180);
+                ctx.fillRect(initialsLeft + cursorOffset + 1, 151, ctx.measureText(draft.initials[draft.cursor]).width - 2, 1);
+                this.text("UP/DOWN: LETTER", 116, 157, COLORS[1], true);
+                this.text("LEFT/RIGHT: MOVE", 116, 167, COLORS[1], true);
+                this.text("FIRE: SAVE", 116, 177, COLORS[1], true);
             } else {
                 this.text(
                     game.status === "title" ? "PRESS FIRE TO START" : "PRESS FIRE TO PLAY",
