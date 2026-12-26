@@ -1,3 +1,5 @@
+import authorsPhotoUrl from "./bomb-runner-authors.jpg";
+
 const help = {
     en: `<h3>Goal and gameplay</h3>
 <p>Collect all 25 bombs on each level to advance. The flashing bomb is worth extra points. Move across the platforms and jump to reach bombs while avoiding enemies.</p>
@@ -5,6 +7,10 @@ const help = {
 <p>The game has 16 levels. The online leaderboard shows the top ten scores. If your score qualifies, enter three initials at the end of the game.</p>
 <h3>Game history</h3>
 <p>Bomb Runner was written for the Commodore 64 by cousins Niels Stockfleth and Mark Kannenberg. They set out to make their own C64 version of the arcade game Bomb Jack because they were dissatisfied with the versions available at the time.</p>
+<figure class="history-photo">
+<img src="${authorsPhotoUrl}" width="438" height="592" alt="Mark Kannenberg and Niels Stockfleth standing together">
+<figcaption>Mark Kannenberg (left) and Niels Stockfleth (right). Photo from <em>Happy Computer</em>, January 1988, page 36.</figcaption>
+</figure>
 <p>After improving their early version, they submitted it to Happy Computer, where it appeared as “Listing des Monats” in the January 1988 issue. The magazine reported that they planned to spend the 3,000-mark prize on accessories for their new Amiga 500 computers.</p>
 <h3>Keyboard controls</h3>
 <ul>
@@ -27,6 +33,10 @@ const help = {
 <p>Das Spiel hat 16 Level. Die Online-Bestenliste zeigt die zehn höchsten Punktzahlen. Wenn deine Punktzahl ausreicht, kannst du am Spielende drei Initialen eingeben.</p>
 <h3>Spielgeschichte</h3>
 <p>Bomb Runner wurde für den Commodore 64 von den Cousins Niels Stockfleth und Mark Kannenberg geschrieben. Sie wollten eine eigene C64-Umsetzung des Spielhallenklassikers Bomb Jack programmieren, da sie mit den damals verfügbaren Versionen unzufrieden waren.</p>
+<figure class="history-photo">
+<img src="${authorsPhotoUrl}" width="438" height="592" alt="Mark Kannenberg und Niels Stockfleth stehen nebeneinander">
+<figcaption>Mark Kannenberg (links) und Niels Stockfleth (rechts). Foto aus <em>Happy Computer</em>, Januar 1988, Seite 36.</figcaption>
+</figure>
 <p>Nachdem sie ihre erste, noch unvollkommene Version nach und nach verbessert hatten, reichten sie das Spiel bei Happy Computer ein. Dort erschien es in der Januarausgabe 1988 als „Listing des Monats“. Laut Magazin wollten sie das Preisgeld von 3.000 Mark in Zubehör für ihre neuen Amiga-500-Computer investieren.</p>
 <h3>Tastatursteuerung</h3>
 <ul>

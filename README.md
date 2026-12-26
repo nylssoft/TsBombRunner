@@ -55,3 +55,5 @@ To regenerate those artifacts, install `py65` 1.2.0 in a Python environment and 
 This project is licensed under [GPL-3.0-only](LICENSE).
 
 The Press Start 2P font is licensed separately under the [SIL Open Font License 1.1](src/public/press-start-2p-OFL.txt).
+
+The authors' photo in the help is reproduced from *Happy Computer*, January 1988, page 36.
