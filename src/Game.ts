@@ -3,6 +3,7 @@ import { version } from "../package.json";
 import originalMemoryUrl from "../analysis/bomb-runner-relocated-memory-unverified.bin?url";
 import { GameAudio } from "./audio";
 import { GameEngine, type InputState } from "./engine";
+import { GamepadControls } from "./gamepad-controls";
 import { getHelpText } from "./Help";
 import { fetchRemoteHighScores, submitHighScore } from "./highscore-api";
 import { getLanguage } from "./Localization";
@@ -217,6 +218,12 @@ function setInput(action: keyof InputState, pressed: boolean, source: string): v
     }
 }
 
+const gamepadControls = new GamepadControls(
+    setInput,
+    () => changeInitial(-1),
+    () => pauseButton.click(),
+);
+
 window.addEventListener("keydown", (event) => {
     if (helpModal.classList.contains("show")) return;
     if (event.code === "ArrowDown" && pendingHighScore) {
@@ -240,10 +247,8 @@ window.addEventListener("keyup", (event) => {
     }
 });
 window.addEventListener("blur", () => {
-    for (const action of Object.keys(activeInputs) as (keyof InputState)[]) {
-        activeInputs[action].clear();
-        input[action] = false;
-    }
+    gamepadControls.suspend();
+    clearInputs();
 });
 
 const leftButton = document.querySelector<HTMLButtonElement>('[data-action="left"]');
@@ -327,6 +332,10 @@ muteButton.addEventListener("click", () => {
 
 function frame(time: number): void {
     if (!game || !renderer) return;
+    gamepadControls.poll(
+        navigator.getGamepads?.() ?? [],
+        document.hasFocus() && !document.hidden && !helpModal!.classList.contains("show"),
+    );
     const elapsed = previousTime ? Math.min(time - previousTime, 100) : 0;
     previousTime = time;
     if (!paused) {

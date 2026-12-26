@@ -19,14 +19,14 @@ Open the address printed by Vite, normally `http://localhost:8080`.
 
 ## Controls
 
-| Action | Keyboard |
-| --- | --- |
-| Start / fire / jump | Space or Enter |
-| Move left or right | Left / Right arrows or `A` / `D` |
-| Higher jump | Hold Up or `W` while firing |
-| Pause / resume | Escape |
+| Action | Keyboard | Standard gamepad |
+| --- | --- | --- |
+| Start / fire / jump | Space or Enter | Bottom face button (A / Cross) |
+| Move left or right | Left / Right arrows or `A` / `D` | D-pad or left stick |
+| Higher jump | Hold Up or `W` while firing | Hold Up on the D-pad or left stick while firing |
+| Pause / resume | Escape | Start / Options |
 
-The Help button opens an in-game guide and displays the game version. On-screen buttons provide touch controls, mute, pause, and restart. Slide between Left and Right without lifting your finger; use Jump or High Jump with your other thumb. The title and high-score screens alternate about every 10 seconds. Qualifying scores are entered with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save. On touch screens, use Letter +, Left/Right, and Save.
+The Help button opens an in-game guide and displays the game version. On-screen buttons provide touch controls, mute, pause, and restart. Slide between Left and Right without lifting your finger; use Jump or High Jump with your other thumb. The title and high-score screens alternate about every 10 seconds. Qualifying scores are entered with three initials; use Up/Down to change a letter, Left/Right to choose a letter, and Fire to save. On touch screens, use Letter +, Left/Right, and Save. Gamepads must use the browser's standard mapping; press a gamepad button to make it available to the browser. Some browsers may also require a keyboard, mouse, or touch interaction before sound can play.
 
 The game loads the top ten scores from the Myna API at `/api/bomb-runner/highscore`. If the API is unavailable, it uses the locally stored table and keeps new scores locally. Local-only scores are not automatically submitted later; a successful API load replaces the local table. The local Vite server does not provide the API.
 

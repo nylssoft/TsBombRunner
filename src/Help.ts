@@ -15,8 +15,10 @@ const help = {
 </ul>
 <h3>Touch controls</h3>
 <p>Use the on-screen Left and Right buttons to move. Slide between them without lifting your finger to keep moving. Tap Jump to start or jump; hold High Jump to jump higher.</p>
+<h3>Gamepad controls</h3>
+<p>With a standard gamepad, use the D-pad or left stick to move and the bottom face button (A / Cross) to start or jump. Hold Up while jumping for a higher jump. Start / Options pauses or resumes. Press a button to make the gamepad available to the browser. Some browsers may also require a keyboard, mouse, or touch interaction before sound can play.</p>
 <h3>High-score entry</h3>
-<p>When entering initials, use Up / Down to change a letter, Left / Right to choose a letter, and Space or Enter to save. On touch screens, use High Jump to change a letter, Left / Right to choose one, and Jump to save.</p>
+<p>When entering initials, use Up / Down to change a letter, Left / Right to choose a letter, and Space or Enter to save. On a gamepad, use the D-pad or left stick and the bottom face button. On touch screens, use High Jump to change a letter, Left / Right to choose one, and Jump to save.</p>
 <h3>Game buttons</h3>
 <p>Use the toolbar buttons to open this help, mute or unmute sound, pause or resume, and restart the game.</p>`,
     de: `<h3>Spielziel und Spielablauf</h3>
@@ -35,8 +37,10 @@ const help = {
 </ul>
 <h3>Touchsteuerung</h3>
 <p>Bewege dich mit den Schaltflächen Links und Rechts. Du kannst den Finger ohne Anheben zwischen den beiden Schaltflächen bewegen. Tippe auf Springen, um das Spiel zu starten oder zu springen. Halte den Knopf Hoher Sprung gedrückt, um höher zu springen.</p>
+<h3>Gamepad-Steuerung</h3>
+<p>Mit einem Standard-Gamepad bewegst du dich über das Steuerkreuz oder den linken Stick. Mit der unteren Aktionstaste (A / Kreuz) startest du das Spiel oder springst. Halte beim Springen oben gedrückt, um höher zu springen. Start / Options pausiert oder setzt das Spiel fort. Drücke eine Taste, damit der Browser das Gamepad erkennt. Manche Browser benötigen zusätzlich eine Tastatur-, Maus- oder Touch-Eingabe, bevor Ton abgespielt werden kann.</p>
 <h3>Highscore-Eingabe</h3>
-<p>Verwende beim Eingeben der Initialen die Pfeile nach oben und unten, um einen Buchstaben zu ändern, und Links / Rechts, um den Buchstaben auszuwählen. Mit der Leertaste oder Eingabetaste speicherst du. Auf Touchscreens änderst du den Buchstaben mit Hoher Sprung, wählst ihn mit Links / Rechts aus und speicherst mit Springen.</p>
+<p>Verwende beim Eingeben der Initialen die Pfeile nach oben und unten, um einen Buchstaben zu ändern, und Links / Rechts, um den Buchstaben auszuwählen. Mit der Leertaste oder Eingabetaste speicherst du. Auf dem Gamepad verwendest du das Steuerkreuz oder den linken Stick und die untere Aktionstaste. Auf Touchscreens änderst du den Buchstaben mit Hoher Sprung, wählst ihn mit Links / Rechts aus und speicherst mit Springen.</p>
 <h3>Spielschaltflächen</h3>
 <p>Über die Schaltflächen oben öffnest du diese Hilfe, schaltest den Ton ein oder aus, pausierst oder setzt das Spiel fort und startest es neu.</p>`,
 };
