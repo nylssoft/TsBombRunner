@@ -1,6 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap");
-
-:root { color-scheme: dark; font-family: "Space Grotesk", sans-serif; background: #191b1d; color: #f4f3ea; }
+:root { color-scheme: dark; font-family: system-ui, sans-serif; background: #191b1d; color: #f4f3ea; }
 * { box-sizing: border-box; }
 body { margin: 0; min-height: 100vh; min-height: 100dvh; background: repeating-linear-gradient(135deg, #191b1d 0, #191b1d 12px, #1d2021 12px, #1d2021 13px); }
 button { font: inherit; }
@@ -19,7 +17,7 @@ h1 { margin: 0; color: #f4f3ea; font-size: 20px; font-weight: 700; }
 button:hover { background: #3a4540; }
 button:focus-visible { outline: 2px solid #e4d66d; outline-offset: 3px; }
 button svg { width: 18px; height: 18px; stroke-width: 1.8; }
-.modal-body { font-family: "Space Grotesk", sans-serif; }
+.modal-body { font-family: system-ui, sans-serif; }
 .modal-body h3 { margin-top: 1.25rem; font-size: 1.1rem; }
 .modal-body h3:first-child { margin-top: 0; }
 .modal-body li + li { margin-top: 0.35rem; }
