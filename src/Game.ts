@@ -4,6 +4,8 @@ import originalMemoryUrl from "../analysis/bomb-runner-relocated-memory-unverifi
 import { GameAudio } from "./audio";
 import { GameEngine, type InputState } from "./engine";
 import { GamepadControls } from "./gamepad-controls";
+import { parseGamepadMappings, type GamepadMapping } from "./gamepad-mapping";
+import { GamepadSetup } from "./gamepad-setup";
 import { getHelpText } from "./Help";
 import { fetchRemoteHighScores, submitHighScore } from "./highscore-api";
 import { getLanguage } from "./Localization";
@@ -78,7 +80,19 @@ let pendingHighScore: { score: number; initials: string[]; cursor: number } | un
 let handledGameOver = false;
 let attractStartedAt: number | undefined;
 let resumeAfterHelp = false;
+let gamepadSetup: GamepadSetup | undefined;
 const updateInterval = 1000 / 440;
+const gamepadStorageKey = "bomb-runner-gamepad-mappings";
+
+function loadGamepadMappings(): Map<string, GamepadMapping> {
+    try {
+        const stored = localStorage.getItem(gamepadStorageKey);
+        return stored === null ? new Map() : parseGamepadMappings(stored);
+    } catch (error) {
+        console.warn("Could not load gamepad mappings.", error);
+        return new Map();
+    }
+}
 
 function saveHighScores(): void {
     try {
@@ -218,11 +232,26 @@ function setInput(action: keyof InputState, pressed: boolean, source: string): v
     }
 }
 
+const gamepadMappings = loadGamepadMappings();
 const gamepadControls = new GamepadControls(
     setInput,
     () => changeInitial(-1),
     () => pauseButton.click(),
+    gamepadMappings,
 );
+
+function saveGamepadMapping(id: string, mapping: GamepadMapping): boolean {
+    const updated = new Map(gamepadMappings);
+    updated.set(id, mapping);
+    try {
+        localStorage.setItem(gamepadStorageKey, JSON.stringify([...updated]));
+    } catch (error) {
+        console.error("Could not save gamepad mapping.", error);
+        return false;
+    }
+    gamepadControls.setMapping(id, mapping);
+    return true;
+}
 
 window.addEventListener("keydown", (event) => {
     if (helpModal.classList.contains("show")) return;
@@ -280,6 +309,9 @@ bindTouchControls(
 async function showHelp(): Promise<void> {
     const { default: Modal } = await import("bootstrap/js/dist/modal");
     helpContent!.innerHTML = getHelpText(language);
+    const setup = helpContent!.querySelector<HTMLElement>("#gamepad-setup");
+    if (!setup) throw new Error("The gamepad configuration could not be initialized.");
+    gamepadSetup = new GamepadSetup(setup, language, saveGamepadMapping);
     const modal = Modal.getOrCreateInstance(helpModal!);
     modal.show();
     resumeAfterHelp = !!game && game.status === "playing" && !paused;
@@ -299,6 +331,7 @@ helpButton.addEventListener("click", () => {
     });
 });
 helpModal.addEventListener("hidden.bs.modal", () => {
+    gamepadSetup = undefined;
     if (!resumeAfterHelp) return;
     resumeAfterHelp = false;
     if (game?.status !== "playing") return;
@@ -332,9 +365,12 @@ muteButton.addEventListener("click", () => {
 
 function frame(time: number): void {
     if (!game || !renderer) return;
+    const gamepads = navigator.getGamepads?.() ?? [];
+    const focused = document.hasFocus() && !document.hidden;
+    gamepadSetup?.poll(gamepads, focused);
     gamepadControls.poll(
-        navigator.getGamepads?.() ?? [],
-        document.hasFocus() && !document.hidden && !helpModal!.classList.contains("show"),
+        gamepads,
+        focused && !helpModal!.classList.contains("show"),
     );
     const elapsed = previousTime ? Math.min(time - previousTime, 100) : 0;
     previousTime = time;

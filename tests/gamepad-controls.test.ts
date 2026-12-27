@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { GamepadControls } from "../src/gamepad-controls";
+import { GamepadCalibration, parseGamepadMappings } from "../src/gamepad-mapping";
 
 type Pad = NonNullable<Parameters<GamepadControls["poll"]>[0][number]>;
 
@@ -115,4 +116,81 @@ test("ignores nonstandard gamepads and releases a replaced controller", () => {
     press(replacement, 0);
     controls.poll([replacement], true);
     assert.deepEqual(calls, ["gamepad:0:fire:true", "gamepad:0:fire:false"]);
+});
+
+test("calibrates axis directions and buttons, rejects duplicates, and restores a saved mapping", () => {
+    const controller = pad();
+    controller.mapping = "";
+    controller.axes = [0, 0, -1];
+    const wizard = new GamepadCalibration(controller);
+    controller.axes[0] = -1;
+    assert.equal(wizard.poll(controller), "assigned");
+    assert.equal(wizard.action, "right");
+    assert.equal(wizard.poll(controller), undefined);
+    controller.axes[0] = 0;
+    wizard.poll(controller);
+    controller.axes[0] = -1;
+    assert.equal(wizard.poll(controller), "duplicate");
+    controller.axes[0] = 1;
+    assert.equal(wizard.poll(controller), "assigned");
+    controller.axes[0] = 0;
+    controller.axes[1] = -1;
+    assert.equal(wizard.poll(controller), "assigned");
+    wizard.skip();
+    press(controller, 2);
+    assert.equal(wizard.poll(controller), "assigned");
+    assert.equal(wizard.action, "pause");
+    controller.axes[2] = 0;
+    assert.equal(wizard.poll(controller), "assigned");
+    assert.ok(wizard.mapping);
+
+    const saved = JSON.stringify([[controller.id, wizard.mapping]]);
+    const mappings = parseGamepadMappings(saved);
+    const calls: string[] = [];
+    const controls = new GamepadControls(
+        (action, pressed, source) => calls.push(`${source}:${action}:${pressed}`),
+        () => calls.push("down"),
+        () => calls.push("pause"),
+        mappings,
+    );
+    controller.axes = [0, 0, -1];
+    press(controller, 2, false);
+    controls.poll([controller], true);
+    controller.axes[0] = -1;
+    controller.axes[1] = -1;
+    press(controller, 2);
+    controls.poll([controller], true);
+    controls.poll([], true);
+    assert.deepEqual(calls, [
+        "gamepad:0:left:true", "gamepad:0:up:true", "gamepad:0:fire:true",
+        "gamepad:0:left:false", "gamepad:0:up:false", "gamepad:0:fire:false",
+    ]);
+});
+
+test("invalid saved mappings cannot activate a controller", () => {
+    assert.throws(() => parseGamepadMappings('{"invalid":true}'), /Invalid gamepad mappings/);
+    assert.throws(() => parseGamepadMappings('[["pad",{"left":{"type":"button","index":0}}]]'), /Invalid gamepad mapping/);
+    assert.throws(() => parseGamepadMappings('[["pad",{"left":{"type":"button","index":0},"right":{"type":"button","index":0},"up":{"type":"button","index":1},"fire":{"type":"button","index":2}}]]'), /Invalid gamepad mapping/);
+});
+
+test("reconfiguring a controller releases its active controls", () => {
+    const controller = pad();
+    controller.mapping = "";
+    const calls: string[] = [];
+    const controls = new GamepadControls(
+        (action, pressed, source) => calls.push(`${source}:${action}:${pressed}`),
+        () => {},
+        () => {},
+    );
+    const mapping = {
+        left: { type: "button", index: 0 },
+        right: { type: "button", index: 1 },
+        up: { type: "button", index: 2 },
+        fire: { type: "button", index: 3 },
+    } as const;
+    controls.setMapping(controller.id, mapping);
+    press(controller, 0);
+    controls.poll([controller], true);
+    controls.setMapping(controller.id, mapping);
+    assert.deepEqual(calls, ["gamepad:0:left:true", "gamepad:0:left:false"]);
 });

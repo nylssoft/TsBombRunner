@@ -1,15 +1,15 @@
 import type { InputState } from "./engine";
+import {
+    bindingPressed, gamepadActions,
+    type GamepadAction, type GamepadMapping, type GamepadSnapshot,
+} from "./gamepad-mapping";
 
-type Action = keyof InputState | "down" | "pause";
-type GamepadSnapshot = Pick<Gamepad, "index" | "id" | "mapping" | "connected" | "axes" | "buttons">;
-
-const actions: Action[] = ["left", "right", "up", "down", "fire", "pause"];
 const deadzone = 0.5;
 
 interface PadState {
     id: string;
-    previous: Set<Action>;
-    emitted: Set<Action>;
+    previous: Set<GamepadAction>;
+    emitted: Set<GamepadAction>;
 }
 
 export class GamepadControls {
@@ -19,7 +19,17 @@ export class GamepadControls {
         private readonly setInput: (action: keyof InputState, pressed: boolean, source: string) => void,
         private readonly changeInitialDown: () => void,
         private readonly togglePause: () => void,
+        private readonly mappings: Map<string, GamepadMapping> = new Map(),
     ) {}
+
+    setMapping(id: string, mapping: GamepadMapping): void {
+        this.mappings.set(id, mapping);
+        for (const [index, state] of this.pads) {
+            if (state.id !== id) continue;
+            this.release(index, state);
+            this.pads.delete(index);
+        }
+    }
 
     private release(index: number, state: PadState): void {
         for (const action of state.emitted) {
@@ -37,7 +47,9 @@ export class GamepadControls {
     poll(gamepads: readonly (GamepadSnapshot | null)[], enabled: boolean): void {
         const seen = new Set<number>();
         for (const pad of gamepads) {
-            if (!pad || !pad.connected || pad.mapping !== "standard") continue;
+            if (!pad || !pad.connected) continue;
+            const mapping = pad.mapping === "standard" ? undefined : this.mappings.get(pad.id);
+            if (pad.mapping !== "standard" && !mapping) continue;
             seen.add(pad.index);
             let state = this.pads.get(pad.index);
             if (state && state.id !== pad.id) {
@@ -51,16 +63,23 @@ export class GamepadControls {
             }
 
             const pressed = (index: number) => pad.buttons[index]?.pressed === true;
-            const current = new Set<Action>();
-            if (pressed(14) || (pad.axes[0] ?? 0) <= -deadzone) current.add("left");
-            if (pressed(15) || (pad.axes[0] ?? 0) >= deadzone) current.add("right");
-            if (pressed(12) || (pad.axes[1] ?? 0) <= -deadzone) current.add("up");
-            if (pressed(13) || (pad.axes[1] ?? 0) >= deadzone) current.add("down");
-            if (pressed(0)) current.add("fire");
-            if (pressed(9)) current.add("pause");
+            const current = new Set<GamepadAction>();
+            if (mapping) {
+                for (const action of gamepadActions) {
+                    const binding = mapping[action];
+                    if (binding && bindingPressed(pad, binding)) current.add(action);
+                }
+            } else {
+                if (pressed(14) || (pad.axes[0] ?? 0) <= -deadzone) current.add("left");
+                if (pressed(15) || (pad.axes[0] ?? 0) >= deadzone) current.add("right");
+                if (pressed(12) || (pad.axes[1] ?? 0) <= -deadzone) current.add("up");
+                if (pressed(13) || (pad.axes[1] ?? 0) >= deadzone) current.add("down");
+                if (pressed(0)) current.add("fire");
+                if (pressed(9)) current.add("pause");
+            }
 
             if (!enabled) this.release(pad.index, state);
-            for (const action of actions) {
+            for (const action of gamepadActions) {
                 if (!current.has(action) && state.emitted.delete(action)) {
                     if (action !== "down" && action !== "pause") {
                         this.setInput(action, false, `gamepad:${pad.index}`);
