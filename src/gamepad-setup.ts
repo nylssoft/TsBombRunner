@@ -8,8 +8,12 @@ const text = {
         start: "Configure gamepad",
         cancel: "Cancel",
         skip: "Skip",
+        retry: "Try another control",
         ready: "Release all controls before starting. Each action can use one button or axis direction.",
         prompt: "Press or move the control for",
+        confirm: "Release and use the same control again to confirm",
+        button: "Button",
+        axis: "Axis",
         duplicate: "That control is already assigned. Release it and choose another.",
         disconnected: "The gamepad disconnected. Connect it and start again.",
         saved: "Gamepad controls saved on this browser. Close Help to play.",
@@ -22,8 +26,12 @@ const text = {
         start: "Gamepad konfigurieren",
         cancel: "Abbrechen",
         skip: "Überspringen",
+        retry: "Anderes Bedienelement wählen",
         ready: "Lass vor dem Start alle Bedienelemente los. Jede Aktion kann eine Taste oder Achsenrichtung verwenden.",
         prompt: "Drücke oder bewege das Bedienelement für",
+        confirm: "Lass das Bedienelement los und betätige es erneut zur Bestätigung für",
+        button: "Taste",
+        axis: "Achse",
         duplicate: "Dieses Bedienelement ist bereits belegt. Lass es los und wähle ein anderes.",
         disconnected: "Das Gamepad wurde getrennt. Verbinde es und beginne erneut.",
         saved: "Gamepad-Steuerung in diesem Browser gespeichert. Schließe die Hilfe zum Spielen.",
@@ -37,6 +45,7 @@ export class GamepadSetup {
     private readonly start: HTMLButtonElement;
     private readonly cancel: HTMLButtonElement;
     private readonly skip: HTMLButtonElement;
+    private readonly retry: HTMLButtonElement;
     private readonly message: HTMLElement;
     private readonly labels: typeof text.en | typeof text.de;
     private pads: GamepadSnapshot[] = [];
@@ -56,25 +65,29 @@ export class GamepadSetup {
             <div class="gamepad-setup-buttons">
                 <button type="button" class="btn btn-sm btn-outline-light gamepad-start"></button>
                 <button type="button" class="btn btn-sm btn-outline-light gamepad-skip" hidden></button>
+                <button type="button" class="btn btn-sm btn-outline-light gamepad-retry" hidden></button>
                 <button type="button" class="btn btn-sm btn-outline-light gamepad-cancel" hidden></button>
             </div>`;
         const label = container.querySelector("label");
         const select = container.querySelector<HTMLSelectElement>("select");
         const start = container.querySelector<HTMLButtonElement>(".gamepad-start");
         const skip = container.querySelector<HTMLButtonElement>(".gamepad-skip");
+        const retry = container.querySelector<HTMLButtonElement>(".gamepad-retry");
         const cancel = container.querySelector<HTMLButtonElement>(".gamepad-cancel");
         const message = container.querySelector<HTMLElement>(".gamepad-setup-message");
-        if (!label || !select || !start || !skip || !cancel || !message) {
+        if (!label || !select || !start || !skip || !retry || !cancel || !message) {
             throw new Error("The gamepad configuration controls could not be initialized.");
         }
         this.select = select;
         this.start = start;
         this.skip = skip;
+        this.retry = retry;
         this.cancel = cancel;
         this.message = message;
         label.textContent = this.labels.label;
         start.textContent = this.labels.start;
         skip.textContent = this.labels.skip;
+        retry.textContent = this.labels.retry;
         cancel.textContent = this.labels.cancel;
         this.message.textContent = this.labels.waiting;
         this.start.disabled = true;
@@ -94,6 +107,14 @@ export class GamepadSetup {
             this.calibration.wizard.skip();
             this.advance();
         });
+        retry.addEventListener("click", () => {
+            const calibration = this.calibration;
+            if (!calibration) return;
+            const pad = this.pads.find((item) => item.index === calibration.index && item.id === calibration.id);
+            if (!pad) return;
+            calibration.wizard.retry(pad);
+            this.renderPrompt();
+        });
     }
 
     private renderIdle(message: string): void {
@@ -101,6 +122,7 @@ export class GamepadSetup {
         this.start.disabled = this.pads.length === 0;
         this.start.hidden = false;
         this.skip.hidden = true;
+        this.retry.hidden = true;
         this.cancel.hidden = true;
         this.message.textContent = message;
     }
@@ -112,7 +134,16 @@ export class GamepadSetup {
         this.start.hidden = true;
         this.cancel.hidden = false;
         this.skip.hidden = action !== "down" && action !== "pause";
-        this.message.textContent = `${this.labels.prompt}: ${this.labels.actions[action]}`;
+        const candidate = this.calibration?.wizard.pending;
+        this.retry.hidden = !candidate;
+        if (candidate) {
+            const name = candidate.type === "button"
+                ? `${this.labels.button} ${candidate.index}`
+                : `${this.labels.axis} ${candidate.index} (${candidate.direction > 0 ? "+" : "-"})`;
+            this.message.textContent = `${name}. ${this.labels.confirm}: ${this.labels.actions[action]}`;
+        } else {
+            this.message.textContent = `${this.labels.prompt}: ${this.labels.actions[action]}`;
+        }
     }
 
     private advance(): void {
@@ -157,7 +188,8 @@ export class GamepadSetup {
             return;
         }
         const result = this.calibration.wizard.poll(pad);
-        if (result === "assigned") this.advance();
+        if (result === "candidate") this.renderPrompt();
+        else if (result === "confirmed") this.advance();
         else if (result === "duplicate") this.message.textContent = this.labels.duplicate;
     }
 }

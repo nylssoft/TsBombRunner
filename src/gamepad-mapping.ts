@@ -11,6 +11,7 @@ export type GamepadMapping = Record<"left" | "right" | "up" | "fire", GamepadBin
 export const gamepadActions: GamepadAction[] = ["left", "right", "up", "down", "fire", "pause"];
 const requiredActions: GamepadAction[] = ["left", "right", "up", "fire"];
 const threshold = 0.5;
+const releaseThreshold = 0.18;
 
 export function bindingPressed(pad: GamepadSnapshot, binding: GamepadBinding): boolean {
     if (binding.type === "button") return pad.buttons[binding.index]?.pressed === true;
@@ -65,6 +66,8 @@ export class GamepadCalibration {
     private previousButtons: boolean[];
     private previousAxes: number[];
     private readonly bindings: Partial<Record<GamepadAction, GamepadBinding>> = {};
+    private candidate: GamepadBinding | undefined;
+    private candidateReleased = false;
     private step = 0;
 
     constructor(pad: GamepadSnapshot) {
@@ -77,6 +80,10 @@ export class GamepadCalibration {
         return gamepadActions[this.step];
     }
 
+    get pending(): GamepadBinding | undefined {
+        return this.candidate;
+    }
+
     get mapping(): GamepadMapping | undefined {
         return !this.action && isGamepadMapping(this.bindings) ? this.bindings : undefined;
     }
@@ -87,12 +94,38 @@ export class GamepadCalibration {
     }
 
     skip(): void {
-        if (this.action === "down" || this.action === "pause") this.step++;
+        if (this.action === "down" || this.action === "pause") {
+            this.candidate = undefined;
+            this.candidateReleased = false;
+            this.step++;
+        }
     }
 
-    poll(pad: GamepadSnapshot): "assigned" | "duplicate" | undefined {
+    retry(pad: GamepadSnapshot): void {
+        this.candidate = undefined;
+        this.candidateReleased = false;
+        this.synchronize(pad);
+    }
+
+    poll(pad: GamepadSnapshot): "candidate" | "confirmed" | "duplicate" | undefined {
         const action = this.action;
         if (!action) return undefined;
+        if (this.candidate) {
+            const binding = this.candidate;
+            const value = binding.type === "button"
+                ? Number(pad.buttons[binding.index]?.pressed === true)
+                : ((pad.axes[binding.index] ?? binding.neutral) - binding.neutral) * binding.direction;
+            this.synchronize(pad);
+            if (value <= releaseThreshold) this.candidateReleased = true;
+            else if (this.candidateReleased && value >= threshold) {
+                this.bindings[action] = binding;
+                this.candidate = undefined;
+                this.candidateReleased = false;
+                this.step++;
+                return "confirmed";
+            }
+            return undefined;
+        }
         let binding: GamepadBinding | undefined;
         for (let index = 0; index < pad.buttons.length; index++) {
             if (pad.buttons[index].pressed && !this.previousButtons[index]) {
@@ -116,8 +149,8 @@ export class GamepadCalibration {
         this.synchronize(pad);
         if (!binding) return undefined;
         if (Object.values(this.bindings).some((other) => sameBinding(binding, other))) return "duplicate";
-        this.bindings[action] = binding;
-        this.step++;
-        return "assigned";
+        this.candidate = binding;
+        this.candidateReleased = false;
+        return "candidate";
     }
 }

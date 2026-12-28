@@ -124,24 +124,52 @@ test("calibrates axis directions and buttons, rejects duplicates, and restores a
     controller.axes = [0, 0, -1];
     const wizard = new GamepadCalibration(controller);
     controller.axes[0] = -1;
-    assert.equal(wizard.poll(controller), "assigned");
-    assert.equal(wizard.action, "right");
+    assert.equal(wizard.poll(controller), "candidate");
+    assert.equal(wizard.action, "left");
     assert.equal(wizard.poll(controller), undefined);
+    controller.axes[0] = 0;
+    wizard.poll(controller);
+    controller.axes[0] = -1;
+    assert.equal(wizard.poll(controller), "confirmed");
+    assert.equal(wizard.action, "right");
     controller.axes[0] = 0;
     wizard.poll(controller);
     controller.axes[0] = -1;
     assert.equal(wizard.poll(controller), "duplicate");
     controller.axes[0] = 1;
-    assert.equal(wizard.poll(controller), "assigned");
+    assert.equal(wizard.poll(controller), "candidate");
     controller.axes[0] = 0;
+    wizard.poll(controller);
+    controller.axes[0] = 1;
+    assert.equal(wizard.poll(controller), "confirmed");
+    controller.axes[0] = 0;
+    wizard.poll(controller);
     controller.axes[1] = -1;
-    assert.equal(wizard.poll(controller), "assigned");
+    assert.equal(wizard.poll(controller), "candidate");
+    controller.axes[1] = 0;
+    wizard.poll(controller);
+    controller.axes[1] = -1;
+    assert.equal(wizard.poll(controller), "confirmed");
+    press(controller, 6);
+    assert.equal(wizard.poll(controller), "candidate");
     wizard.skip();
+    assert.equal(wizard.pending, undefined);
+    press(controller, 6, false);
+    wizard.poll(controller);
     press(controller, 2);
-    assert.equal(wizard.poll(controller), "assigned");
+    assert.equal(wizard.poll(controller), "candidate");
+    assert.equal(wizard.mapping, undefined);
+    press(controller, 2, false);
+    wizard.poll(controller);
+    press(controller, 2);
+    assert.equal(wizard.poll(controller), "confirmed");
     assert.equal(wizard.action, "pause");
     controller.axes[2] = 0;
-    assert.equal(wizard.poll(controller), "assigned");
+    assert.equal(wizard.poll(controller), "candidate");
+    controller.axes[2] = -1;
+    wizard.poll(controller);
+    controller.axes[2] = 0;
+    assert.equal(wizard.poll(controller), "confirmed");
     assert.ok(wizard.mapping);
 
     const saved = JSON.stringify([[controller.id, wizard.mapping]]);
@@ -165,6 +193,31 @@ test("calibrates axis directions and buttons, rejects duplicates, and restores a
         "gamepad:0:left:true", "gamepad:0:up:true", "gamepad:0:fire:true",
         "gamepad:0:left:false", "gamepad:0:up:false", "gamepad:0:fire:false",
     ]);
+});
+
+test("calibration can retry and requires a full release before confirming", () => {
+    const controller = pad();
+    const wizard = new GamepadCalibration(controller);
+    press(controller, 1);
+    assert.equal(wizard.poll(controller), "candidate");
+    press(controller, 2);
+    wizard.poll(controller);
+    assert.equal(wizard.action, "left");
+    wizard.retry(controller);
+    press(controller, 1, false);
+    press(controller, 2, false);
+    wizard.poll(controller);
+    controller.axes[0] = -1;
+    assert.equal(wizard.poll(controller), "candidate");
+    controller.axes[0] = -0.3;
+    wizard.poll(controller);
+    controller.axes[0] = -1;
+    assert.equal(wizard.poll(controller), undefined);
+    controller.axes[0] = 0;
+    wizard.poll(controller);
+    controller.axes[0] = -1;
+    assert.equal(wizard.poll(controller), "confirmed");
+    assert.equal(wizard.action, "right");
 });
 
 test("invalid saved mappings cannot activate a controller", () => {
