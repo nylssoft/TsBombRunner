@@ -157,7 +157,7 @@ export class GameRenderer {
             } else {
                 if (game.status === "gameover") this.text("GAME OVER", 116, 25);
                 this.text("BOMB RUNNER", 116, 65);
-                this.text("COPYRIGHT  1986", 116, 85);
+                this.text("COPYRIGHT  1986-2027", 116, 85);
             }
             if (draft) {
                 const initials = draft.initials.join(" ");
